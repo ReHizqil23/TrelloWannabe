@@ -16,7 +16,7 @@ export default function TeamPage() {
     localStorage.setItem('trello_wannabe_team', JSON.stringify(members));
   }, [members]);
 
-  //Fungsi Tambah Anggota
+  //add member
   const handleInvite = (e) => {
     e.preventDefault();
     if (!name || !role) return;
@@ -55,7 +55,7 @@ export default function TeamPage() {
         </button>
       </header>
 
-      {/* FORM INVITE MEMBER */}
+      {/* form invite member */}
       {showForm && (
         <form onSubmit={handleInvite} className="mb-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-wrap gap-4 items-end animate-fade-in">
           <div className="flex-1 min-w-[200px]">

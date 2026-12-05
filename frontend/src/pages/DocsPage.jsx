@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 
 export default function DocsPage() {
-  // 1. STATE UNTUK MENYIMPAN DOKUMEN (Tersimpan di localStorage)
+  // 1. state nyimpen dokumen (localstorage)
   const [docs, setDocs] = useState(() => {
     const savedDocs = localStorage.getItem('trello_wannabe_docs');
     if (savedDocs) return JSON.parse(savedDocs);
@@ -11,16 +11,16 @@ export default function DocsPage() {
     ];
   });
 
-  // 2. STATE UNTUK FORM INPUT
+  // 2. state fomr input
   const [newTitle, setNewTitle] = useState("");
   const [newFolder, setNewFolder] = useState("Uncategorized");
 
-  // 3. SIMPAN KE LOCALSTORAGE SETIAP KALI ADA PERUBAHAN
+  // 3. useeffect nyimpen ke local storage tiap ada perubahan
   useEffect(() => {
     localStorage.setItem('trello_wannabe_docs', JSON.stringify(docs));
   }, [docs]);
 
-  // 4. FUNGSI TAMBAH DOKUMEN
+  // 4. tambah docs
   const handleAddDoc = (e) => {
     e.preventDefault();
     if (newTitle.trim() === "") return;
@@ -37,7 +37,7 @@ export default function DocsPage() {
     setNewFolder("Uncategorized");
   };
 
-  // 5. FUNGSI HAPUS DOKUMEN
+  // 5. delete docs
   const handleDeleteDoc = (id) => {
     // Konfirmasi sebelum menghapus
     if (window.confirm("Yakin mau hapus dokumen ini?")) {
@@ -48,7 +48,7 @@ export default function DocsPage() {
   return (
     <div className="flex h-full w-full overflow-hidden">
       
-      {/* --- SIDEBAR KHUSUS DOCS --- */}
+      {/*sidebar for docs onluy */}
       <aside className="flex h-full w-[240px] shrink-0 flex-col border-r border-[#eceef2] bg-white pt-6">
         <div className="px-6 pb-4">
           <h2 className="text-lg font-bold text-gray-800">Spaces</h2>
@@ -73,13 +73,13 @@ export default function DocsPage() {
         </div>
       </aside>
 
-      {/* --- KONTEN UTAMA DOCS --- */}
+      {/* main contentya docs */}
       <main className="flex-1 overflow-y-auto bg-[#f8f9fc] p-8">
         
         <header className="mb-8">
           <h1 className="text-2xl font-bold text-[#2a2e34] mb-4">Documents</h1>
           
-          {/* FORM TAMBAH DOKUMEN BARU */}
+          {/* form add document */}
           <form onSubmit={handleAddDoc} className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
             <input 
               type="text" 
@@ -107,7 +107,7 @@ export default function DocsPage() {
           </form>
         </header>
 
-        {/* LIST DOKUMEN (Bukan Tabel Lagi) */}
+        {/*list dokumen */}
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
             <div className="flex-1">Document Name</div>

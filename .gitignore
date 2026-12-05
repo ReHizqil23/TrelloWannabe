@@ -1,5 +1,5 @@
-node_modules
-.vscode
+frontend/node_modules
+frontend/.vscode
 
 # Logs
 logs

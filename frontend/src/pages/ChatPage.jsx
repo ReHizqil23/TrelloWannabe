@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-/* ---------- Data Dummy Awal ---------- */
+//dummy ajah
 const members = [
   { id: 'me', name: 'You', avatar: 'https://i.pravatar.cc/80?img=32', online: true },
   { id: 'ivan', name: 'Ivan', avatar: 'https://i.pravatar.cc/80?img=11', online: true },
@@ -35,7 +35,7 @@ const initialMessages = {
 
 const getMember = (id) => members.find((m) => m.id === id);
 
-/* ---------- Sidebar (Dengan Fitur Tambah Kontak) ---------- */
+//sidebar chat + tambah kontak
 function ChatSidebar({ channels, activeId, onSelect }) {
   const [query, setQuery] = useState('');
   const [showNewChatMenu, setShowNewChatMenu] = useState(false);
@@ -54,7 +54,7 @@ function ChatSidebar({ channels, activeId, onSelect }) {
       <div className="flex items-center justify-between px-5 pb-3 pt-6">
         <span className="text-lg font-extrabold tracking-tight text-[#2a2e34]">Chat Room</span>
         
-        {/* Tombol Tambah Kontak */}
+        {/* button nambah kontak */}
         <button
           type="button"
           onClick={() => setShowNewChatMenu(!showNewChatMenu)}
@@ -64,7 +64,7 @@ function ChatSidebar({ channels, activeId, onSelect }) {
         </button>
       </div>
 
-      {/* Dropdown Daftar Anggota untuk Chat Baru */}
+      {/* dropdown anggota chat untuk nambah chat */}
       {showNewChatMenu && (
         <div className="absolute right-5 top-16 z-50 w-64 rounded-xl border border-gray-200 bg-white p-2 shadow-xl">
           <p className="mb-2 px-2 text-xs font-bold text-gray-400 uppercase">Mulai Chat Baru</p>
@@ -143,7 +143,7 @@ function ChatSidebar({ channels, activeId, onSelect }) {
   );
 }
 
-/* ---------- Header ---------- */
+/*header chat*/
 function ChatHeader({ conversation }) {
   const member = conversation.type === 'dm' ? getMember(conversation.memberId) : null;
   return (
@@ -163,7 +163,7 @@ function ChatHeader({ conversation }) {
   );
 }
 
-/* ---------- Message Item ---------- */
+/* item message */
 function MessageItem({ message }) {
   const author = getMember(message.authorId);
   const isMe = message.authorId === 'me';
@@ -211,7 +211,7 @@ function Composer({ placeholder, onSend }) {
   );
 }
 
-/* ---------- Page Utama ---------- */
+/*main page */
 export default function ChatPage() {
   // 1. Ambil Data dari LocalStorage (Channels & Messages)
   const [channels, setChannels] = useState(() => {
@@ -226,7 +226,7 @@ export default function ChatPage() {
 
   const [activeId, setActiveId] = useState(channels[0]?.id || 'general');
 
-  // 2. Simpan Otomatis ke LocalStorage Jika Ada Perubahan
+  // 2. simpen ke local storage
   useEffect(() => {
     localStorage.setItem('trello_wannabe_channels', JSON.stringify(channels));
   }, [channels]);
@@ -235,7 +235,7 @@ export default function ChatPage() {
     localStorage.setItem('trello_wannabe_messages', JSON.stringify(messagesByChannel));
   }, [messagesByChannel]);
 
-  // 3. Logika Buka Chat dari Daftar Kontak
+  // 3. logic buka chat dari daftar kontak
   const handleSelectMember = (member) => {
     // Cek apakah DM ke orang ini sudah ada
     const existingChannel = channels.find(c => c.type === 'dm' && c.memberId === member.id);
@@ -257,7 +257,7 @@ export default function ChatPage() {
     }
   };
 
-  // 4. Logika Kirim Pesan
+  // 4. Logic kirim pesan
   const handleSend = (text) => {
     const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
     setMessagesByChannel((prev) => ({
@@ -269,7 +269,7 @@ export default function ChatPage() {
   const conversation = channels.find((c) => c.id === activeId);
   const messages = messagesByChannel[activeId] ?? [];
 
-  // Jaga-jaga jika data kosong (misal baru dihapus)
+  // incase data kosong (chat nya blm ada)
   if (!conversation) return <div className="p-10 text-center">Pilih chat untuk mulai.</div>;
 
   return (
