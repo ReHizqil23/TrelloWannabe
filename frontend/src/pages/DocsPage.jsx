@@ -1,49 +1,45 @@
 import { useState, useEffect } from 'react';
 
 export default function DocsPage() {
-  // 1. state nyimpen dokumen (localstorage)
-  const [docs, setDocs] = useState(() => {
-    const savedDocs = localStorage.getItem('trello_wannabe_docs');
-    if (savedDocs) return JSON.parse(savedDocs);
-    return [
-      { id: 1, title: 'Demos', folder: 'Releases', updated: 'Monday at 8 AM' },
-      { id: 2, title: 'Project Roadmap', folder: 'Sprints', updated: 'Oct 27th at 9:23 PM' },
-    ];
-  });
+  // 1. state awal arrry kosong
+  const [docs, setDocs] = useState([]);
+ // ambil data dari api
+ useEffect(() => {
+  fetch('/api/docs')
+    .then(response => response.json())
+    .then(data => setDocs(data));
+ }, []);
 
   // 2. state fomr input
   const [newTitle, setNewTitle] = useState("");
   const [newFolder, setNewFolder] = useState("Uncategorized");
 
-  // 3. useeffect nyimpen ke local storage tiap ada perubahan
-  useEffect(() => {
-    localStorage.setItem('trello_wannabe_docs', JSON.stringify(docs));
-  }, [docs]);
-
-  // 4. tambah docs
-  const handleAddDoc = (e) => {
+ 
+  // 3 add docs
+  const handleAddDoc = async (e) => {
     e.preventDefault();
     if (newTitle.trim() === "") return;
 
-    const newDoc = {
-      id: Date.now(),
-      title: newTitle,
-      folder: newFolder || "Uncategorized",
-      updated: 'Baru saja'
-    };
+    const response = await fetch ('/api/docs', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ title: newTitle, folder: newFolder })
+    });
+    const result = await response.json();
 
-    setDocs([...docs, newDoc]);
-    setNewTitle(""); // Reset form
-    setNewFolder("Uncategorized");
-  };
+    setDocs([...docs, result.data]);
+    setNewTitle("");  
+  }
 
-  // 5. delete docs
-  const handleDeleteDoc = (id) => {
-    // Konfirmasi sebelum menghapus
-    if (window.confirm("Yakin mau hapus dokumen ini?")) {
-      setDocs(docs.filter(doc => doc.id !== id));
+// 4. delete docs
+  const handleDeleteDoc = async (id) => {
+    if (window.confirm("Apakah Anda yakin ingin menghapus dokumen ini?")) {
+      await fetch(`/api/docs/${id}`, { method: 'DELETE' });
+      setDocs(docs.filter(doc => doc.id !== id)); //update ui
     }
-  };
+  }
 
   return (
     <div className="flex h-full w-full overflow-hidden">
