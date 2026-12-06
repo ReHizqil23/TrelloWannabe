@@ -43,32 +43,6 @@ export default function DocsPage() {
 
   return (
     <div className="flex h-full w-full overflow-hidden">
-      
-      {/*sidebar for docs onluy */}
-      <aside className="flex h-full w-[240px] shrink-0 flex-col border-r border-[#eceef2] bg-white pt-6">
-        <div className="px-6 pb-4">
-          <h2 className="text-lg font-bold text-gray-800">Spaces</h2>
-          <ul className="mt-4 space-y-3 text-sm text-gray-600">
-            <li className="flex items-center gap-2 cursor-pointer hover:text-[#7b68ee]"><span className="text-gray-400">•</span> Everything</li>
-            <li className="flex items-center gap-2 cursor-pointer hover:text-[#7b68ee]"><span className="w-4 h-4 bg-purple-500 text-white rounded text-[10px] flex items-center justify-center font-bold">D</span> Development</li>
-            <li className="flex items-center gap-2 cursor-pointer hover:text-[#7b68ee]"><span className="w-4 h-4 bg-yellow-500 text-white rounded text-[10px] flex items-center justify-center font-bold">M</span> Marketing</li>
-            <li className="flex items-center gap-2 cursor-pointer hover:text-[#7b68ee]"><span className="w-4 h-4 bg-pink-500 text-white rounded text-[10px] flex items-center justify-center font-bold">P</span> Product</li>
-          </ul>
-        </div>
-
-        <div className="px-6 pt-4 border-t border-gray-100">
-          <h2 className="text-lg font-bold text-gray-800 mb-3">Folders</h2>
-          <ul className="space-y-2 text-sm text-gray-600">
-            <li className="flex items-center gap-2 cursor-pointer hover:text-[#7b68ee]">
-              <span>📁</span> Releases
-            </li>
-            <li className="flex items-center gap-2 cursor-pointer hover:text-[#7b68ee]">
-              <span>📁</span> Sprints
-            </li>
-          </ul>
-        </div>
-      </aside>
-
       {/* main contentya docs */}
       <main className="flex-1 overflow-y-auto bg-[#f8f9fc] p-8">
         
