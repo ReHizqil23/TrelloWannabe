@@ -20,7 +20,7 @@ export default function App() {
       <Route element={<Layout />}>  
         <Route path="/tasks" element={<TasksPage />} />
         <Route path="dashboards" element={<DashboardsPage />} />
-        <Route path="/docs" element={<DocsPage />} />
+        <Route path="/docs/:folderName?" element={<DocsPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/whiteboards" element={<WhiteboardsPage/>} />
         <Route path="/goals" element={<GoalsPage />} />

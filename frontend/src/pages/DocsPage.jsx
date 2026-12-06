@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-
+import { useParams } from 'react-router-dom';
 export default function DocsPage() {
+  const { folderName } = useParams(); 
   // 1. state awal arrry kosong
   const [docs, setDocs] = useState([]);
  // ambil data dari api
@@ -12,8 +13,10 @@ export default function DocsPage() {
 
   // 2. state fomr input
   const [newTitle, setNewTitle] = useState("");
-  const [newFolder, setNewFolder] = useState("Uncategorized");
-
+  const [newFolder, setNewFolder] = useState(
+    folderName ? folderName.charAt(0).toUpperCase() + folderName.slice(1) : "Uncategorized"
+  );
+    
  
   // 3 add docs
   const handleAddDoc = async (e) => {
@@ -41,13 +44,18 @@ export default function DocsPage() {
     }
   }
 
+  //filter logic
+  const filteredDocs = folderName
+    ? docs.filter(doc => doc.folder.toLowerCase() === folderName.toLowerCase())
+    : docs;
+
   return (
     <div className="flex h-full w-full overflow-hidden">
       {/* main contentya docs */}
       <main className="flex-1 overflow-y-auto bg-[#f8f9fc] p-8">
         
         <header className="mb-8">
-          <h1 className="text-2xl font-bold text-[#2a2e34] mb-4">Documents</h1>
+          <h1 className="text-2xl font-bold text-[#2a2e34] mb-4">{folderName ? `Folder: ${folderName}` : 'All Documents'}</h1>
           
           {/* form add document */}
           <form onSubmit={handleAddDoc} className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
@@ -87,7 +95,7 @@ export default function DocsPage() {
           </div>
 
           <ul className="divide-y divide-gray-100">
-            {docs.map((doc) => (
+            {filteredDocs.map((doc) => (
               <li key={doc.id} className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors">
                 <div className="flex-1 flex items-center gap-3">
                   <span className="text-xl">📄</span>
@@ -117,9 +125,9 @@ export default function DocsPage() {
             ))}
           </ul>
 
-          {docs.length === 0 && (
+          {filteredDocs.length === 0 && (
             <div className="text-center py-12 text-gray-500 text-sm">
-              Belum ada dokumen. Silakan tambah di atas.
+              Nothing to see here yet.
             </div>
           )}
         </div>

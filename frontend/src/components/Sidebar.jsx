@@ -52,18 +52,19 @@ export default function Sidebar() {
             <div className="pl-4 pr-2 py-2 space-y-4 text-sm mt-1">
               {/* Spaces */}
               <div>
+                <p className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Spaces</p>
                 <ul className="space-y-1 text-gray-600">
-                  <li className="cursor-pointer hover:text-[#7b68ee] flex items-center gap-2"><span className="text-gray-400"></span> Everything</li>
-                  <li className="cursor-pointer hover:text-[#7b68ee] flex items-center gap-2"><span className="w-4 h-4 bg-purple-500 text-white rounded text-[9px] flex items-center justify-center font-bold">D</span> Development</li>
-                  <li className="cursor-pointer hover:text-[#7b68ee] flex items-center gap-2"><span className="w-4 h-4 bg-yellow-500 text-white rounded text-[9px] flex items-center justify-center font-bold">M</span> Marketing</li>
+                  <li><Link to="/docs" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="text-gray-400">•</span> Everything</Link></li>
+                  <li><Link to="/docs/development" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="w-4 h-4 bg-purple-500 text-white rounded text-[9px] flex items-center justify-center font-bold">D</span> Development</Link></li>
+                  <li><Link to="/docs/marketing" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="w-4 h-4 bg-yellow-500 text-white rounded text-[9px] flex items-center justify-center font-bold">M</span> Marketing</Link></li>
                 </ul>
               </div>
               {/* Folders */}
               <div>
                 <p className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Folders</p>
                 <ul className="space-y-1 text-gray-600">
-                  <li className="cursor-pointer hover:text-[#7b68ee] flex items-center gap-2">📁 Releases</li>
-                  <li className="cursor-pointer hover:text-[#7b68ee] flex items-center gap-2">📁 Sprints</li>
+                  <li><Link to="/docs/releases" className="hover:text-[#7b68ee] flex items-center gap-2">📁 Releases</Link></li>
+                  <li><Link to="/docs/sprints" className="hover:text-[#7b68ee] flex items-center gap-2">📁 Sprints</Link></li>
                 </ul>
               </div>
             </div>
