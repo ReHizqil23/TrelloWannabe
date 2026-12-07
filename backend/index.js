@@ -1,15 +1,22 @@
 import express from 'express';
+import cors from 'cors';
 
-const app = express();
 
 import docsRouter from './routes/docs.js';
+import tasksRouter from './routes/tasks.js';
+import teamRouter from './routes/team.js';
 
+const app = express();
+const PORT = 5000;
+
+app.use(cors());
 app.use(express.json());
+
+app.use('/api/tasks', tasksRouter);
 app.use('/api/docs', docsRouter);
+app.use('/api/team', teamRouter);
 
-const PORT = 3000;
 
-app.use(express.json());
 
 app.get('/', (req, res) => {
     res.send('API trello wannabe up and running');

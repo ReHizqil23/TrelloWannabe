@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+
 export default function DocsPage() {
   const { folderName } = useParams(); 
   // 1. state awal arrry kosong
   const [docs, setDocs] = useState([]);
  // ambil data dari api
  useEffect(() => {
-  fetch('/api/docs')
+  fetch('https://localhost:5000/api/docs')
     .then(response => response.json())
     .then(data => setDocs(data));
  }, []);
@@ -23,7 +24,7 @@ export default function DocsPage() {
     e.preventDefault();
     if (newTitle.trim() === "") return;
 
-    const response = await fetch ('/api/docs', {
+    const response = await fetch ('http://localhost:5000/api/docs', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -39,10 +40,10 @@ export default function DocsPage() {
 // 4. delete docs
   const handleDeleteDoc = async (id) => {
     if (window.confirm("Apakah Anda yakin ingin menghapus dokumen ini?")) {
-      await fetch(`/api/docs/${id}`, { method: 'DELETE' });
+      await fetch(`https://localhost:5000/api/docs/${id}`, { method: 'DELETE' });
       setDocs(docs.filter(doc => doc.id !== id)); //update ui
     }
-  }
+  };
 
   //filter logic
   const filteredDocs = folderName
