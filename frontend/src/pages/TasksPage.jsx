@@ -1,56 +1,91 @@
 import { useState, useEffect } from 'react';
 
 export default function TasksPage() {
-  const [teamMembers, setTeamMembers] = useState(() => {
-    const saved = localStorage.getItem('trello_wannabe_team');
-    return saved ? JSON.parse(saved) : []; 
-  });
-  const [tasks, setTasks] = useState(() => {
-    const savedTasks = localStorage.getItem('trello_wannabe_tasks');
-    if (savedTasks) return JSON.parse(savedTasks);
-    return [
-      { id: 1, title: 'Update contractor agreement', status: 'issues', stage: 'Initiation', assignee: 'm1' },
-      { id: 2, title: 'Plan for next year', status: 'issues', stage: 'Planning', assignee: 'm3' },
-      { id: 3, title: 'Budget assessment', status: 'review', stage: 'Execution', assignee: 'm2' },
-    ];
-  });
- 
-
-  // State untuk form input
+  const [tasks, setTasks] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newAssignee, setNewAssignee] = useState("");
 
+  // 1. Fetch Tasks dan Team Members dari API
   useEffect(() => {
-  const saved = localStorage.getItem('trello_wannabe_team');
-  if (saved) setTeamMembers(JSON.parse(saved));
+    // Fetch Tasks
+    fetch('http://localhost:5000/api/tasks')
+      .then(res => res.json())
+      .then(data => setTasks(data))
+      .catch(err => console.error("Error fetch tasks:", err));
+
+    // Fetch Team Members (untuk Dropdown Assignee)
+    fetch('http://localhost:5000/api/team')
+      .then(res => res.json())
+      .then(data => setTeamMembers(data))
+      .catch(err => console.error("Error fetch team:", err));
   }, []);
 
-  const handleAddTask = (e) => {
+  // 2. Tambah Task (POST)
+  const handleAddTask = async (e) => {
     e.preventDefault();
     if (newTaskTitle.trim() === "") return;
-    const newTask = { 
-      id: Date.now(), 
+
+    const newTaskData = { 
       title: newTaskTitle, 
       status: 'issues', 
-      stage: 'Initiation', 
-      assignee: newAssignee || null 
+      stage: 'Initiation',
+      assignee: newAssignee || null
     };
-    setTasks([...tasks, newTask]);
-    setNewTaskTitle("");
-    setNewAssignee("");
+
+    try {
+      const response = await fetch('http://localhost:5000/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newTaskData)
+      });
+      const result = await response.json();
+      
+      setTasks([...tasks, result.data]);
+      setNewTaskTitle("");
+      setNewAssignee("");
+    } catch (error) {
+      console.error("Gagal tambah task:", error);
+    }
   };
 
-  const moveTask = (id, currentStatus) => {
+  // 3. Pindah Status Kolom (PUT)
+  const moveTask = async (id, currentStatus) => {
     let nextStatus = 'issues';
     if (currentStatus === 'issues') nextStatus = 'review';
     if (currentStatus === 'review') nextStatus = 'ready';
     if (currentStatus === 'ready') nextStatus = 'issues';
+
+    // refresh UI
     setTasks(tasks.map(task => task.id === id ? { ...task, status: nextStatus } : task));
+
+    // Kirim ke Backend
+    try {
+      await fetch(`http://localhost:5000/api/tasks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: nextStatus })
+      });
+    } catch (error) {
+      console.error("Gagal update status:", error);
+    }
   };
 
-  // Fungsi untuk mengubah Stage langsung dari dropdown di list
-  const updateTaskStage = (id, newStage) => {
+  // 4. Ubah Stage dari Dropdown (PUT)
+  const updateTaskStage = async (id, newStage) => {
+    // refresh UI
     setTasks(tasks.map(task => task.id === id ? { ...task, stage: newStage } : task));
+
+    // Kirim ke Backend
+    try {
+      await fetch(`http://localhost:5000/api/tasks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ stage: newStage })
+      });
+    } catch (error) {
+      console.error("Gagal update stage:", error);
+    }
   };
 
   const columns = [

@@ -1,43 +1,51 @@
 import { useState, useEffect } from 'react';
-import { initialTeamMembers } from '../data/teamMembers';
 
 export default function TeamPage() {
-  const [members, setMembers] = useState(() => {
-    const saved = localStorage.getItem('trello_wannabe_team');
-    return saved ? JSON.parse(saved) : initialTeamMembers;
-  });
-
+  const [members, setMembers] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
   const [division, setDivision] = useState("Engineering");
 
+  // 1. Ambil Data Tim dari API
   useEffect(() => {
-    localStorage.setItem('trello_wannabe_team', JSON.stringify(members));
-  }, [members]);
+    fetch('http://localhost:5000/api/team')
+      .then(res => res.json())
+      .then(data => setMembers(data))
+      .catch(err => console.error("Gagal ambil data tim:", err));
+  }, []);
 
-  //add member
-  const handleInvite = (e) => {
+  // 2. Tambah Anggota (POST)
+  const handleInvite = async (e) => {
     e.preventDefault();
     if (!name || !role) return;
 
-    const newMember = {
-      id: `m${Date.now()}`, // ID unik
+    const newMemberData = {
       name: name,
       role: role,
       division: division,
-      avatar: `https://i.pravatar.cc/150?u=${Date.now()}` // Avatar random
+      avatar: `https://i.pravatar.cc/150?u=${Date.now()}` 
     };
 
-    setMembers([...members, newMember]);
-    
-    // Reset form & tutup form
-    setName("");
-    setRole("");
-    setDivision("Engineering");
-    setShowForm(false);
+    try {
+      const response = await fetch('http://localhost:5000/api/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newMemberData)
+      });
+      const result = await response.json();
+      
+      setMembers([...members, result.data]); 
+      
+      setName("");
+      setRole("");
+      setDivision("Engineering");
+      setShowForm(false);
+    } catch (error) {
+      console.error("Gagal invite member:", error);
+    }
   };
-
   const divisions = ['Engineering', 'Design', 'Product', 'Marketing'];
 
   return (
