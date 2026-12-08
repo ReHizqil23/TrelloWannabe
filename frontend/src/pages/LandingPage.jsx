@@ -25,7 +25,7 @@ export default function LandingPage() {
         </nav>
         
         <div className="hidden items-center gap-3 lg:flex">
-          <Link to="/signup" className="inline-flex min-h-12 items-center justify-center rounded-lg px-7 text-sm font-bold shadow-lg transition hover:-translate-y-0.5 bg-white text-[#7b68ee]">Sign Up</Link>
+          <Link to="/register" className="inline-flex min-h-12 items-center justify-center rounded-lg px-7 text-sm font-bold shadow-lg transition hover:-translate-y-0.5 bg-white text-[#7b68ee]">Sign Up</Link>
           <Link to="/login" className="rounded-lg bg-[#f4f5f7] px-6 py-3 text-sm font-bold text-gray-700 hover:bg-gray-200 transition-colors">Log in</Link>
         </div>
         
@@ -42,7 +42,7 @@ export default function LandingPage() {
         <nav className={`absolute left-5 right-5 top-20 gap-4 rounded-2xl bg-white p-6 text-sm font-bold shadow-2xl border border-gray-100 lg:hidden ${isMenuOpen ? 'flex flex-col' : 'hidden'}`}>
           <Link to="/solutions" onClick={() => setIsMenuOpen(false)}>Solutions</Link>
           <Link to="/pricing" onClick={() => setIsMenuOpen(false)}>Pricing</Link>
-          <Link to="/signup" onClick={() => setIsMenuOpen(false)}>Sign Up</Link>
+          <Link to="/register" onClick={() => setIsMenuOpen(false)}>Sign Up</Link>
           <Link to="/login" onClick={() => setIsMenuOpen(false)}>Log in</Link>
         </nav>
       </header>
@@ -50,7 +50,7 @@ export default function LandingPage() {
       <main>
         {/* HERO SECTION */}
         <section className="relative mx-auto grid min-h-[650px] max-w-[1180px] items-center gap-12 px-5 pb-14 pt-5 lg:grid-cols-[440px_1fr]">
-          <img src="/assets/e0479.svg" alt="" className="pointer-events-none absolute -right-[360px] -top-[330px] h-[1000px] w-[850px] opacity-95" />
+          <div className="pointer-events-none absolute -right-[300px] -top-[200px] h-[800px] w-[800px] rounded-full bg-gradient-to-br from-[#7b68ee] via-[#d43f8d] to-[#ff6b4a] opacity-20 blur-3xl"></div>
           
           <div className="relative z-10">
             <h1 className="text-[48px] font-bold leading-[1.18] tracking-[-0.5px] sm:text-[58px]">
@@ -73,7 +73,7 @@ export default function LandingPage() {
               <input id="email" type="email" required placeholder="Enter your work email" className="h-14 w-full rounded-lg border border-[#b9bec7] px-5 text-sm shadow-sm outline-none focus:border-[#7b68ee] focus:ring-1 focus:ring-[#7b68ee]" />
               <div className="mt-4 flex flex-wrap items-center gap-5">
                 <button className="h-14 rounded-lg bg-[#7b68ee] px-8 text-sm font-bold text-white shadow-[0_10px_25px_rgba(123,104,238,.45)] hover:bg-purple-700 transition-colors" type="submit">
-                  Get Started for Free
+                 <Link to="/register"> Get Started for Free</Link>
                 </button>
                 <p className="text-[10px] font-bold uppercase leading-4 tracking-wider text-[#b9bec7]">
                   Free forever.<br />No credit card.

@@ -1,15 +1,44 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import {useState, useContext} from 'react';
+import {useNavigate, Link} from 'react-router-dom';
+import { AuthContext } from '../context/AuthContext';
 
-export default function LoginPage() {
+export default function LoginPage(){
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const handleLogin = (e) => {
+  const navigate = useNavigate();
+  const {login} = useContext(AuthContext);
+
+  const handleLogin = async (e) => {
     e.preventDefault();
-    if (email && password) {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const response = await fetch('http://localhost:5000/api/auth/login',
+      {
+        method:'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email, password})
+      });
+
+      const data = await response.json();
+
+      if (!response.ok){
+        throw new Error(data.message || "Email atau password salah");
+      }
+
+      //simpan token dan user ke context
+      login (data.user, data.token);
+
+      //Arahkan ke page tasks
       navigate('/tasks');
+    } catch (err){
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -40,6 +69,11 @@ export default function LoginPage() {
 
           <h2 className="text-2xl font-extrabold text-gray-800 mb-2">Selamat Datang Kembali 👋</h2>
           <p className="text-sm text-gray-500 mb-8">Silakan masuk ke akun kamu untuk melanjutkan.</p>
+
+          {error && (<div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-4 text-sm font-bold">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
@@ -76,14 +110,15 @@ export default function LoginPage() {
 
             <button 
               type="submit" 
+              disabled={isLoading}
               className="w-full bg-[#7b68ee] text-white py-3 rounded-lg font-bold hover:bg-[#6a58d8] transition-colors shadow-lg shadow-[#7b68ee]/30"
             >
-              Masuk ke Workspace
+              {isLoading ? 'Memproses' : 'Masuk ke Workspace'}
             </button>
           </form>
 
           <p className="text-center text-sm text-gray-500 mt-8">
-            Belum punya akun? <Link to="/" className="font-bold text-[#7b68ee] hover:underline">Daftar sekarang</Link>
+            Belum punya akun? <Link to="/register" className="font-bold text-[#7b68ee] hover:underline">Daftar sekarang</Link>
           </p>
         </div>
       </div>

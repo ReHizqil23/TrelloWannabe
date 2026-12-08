@@ -1,4 +1,5 @@
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext";
 import Layout from "./components/Layout";
 import LandingPage from "./pages/LandingPage";
 import TasksPage from "./pages/TasksPage";
@@ -9,24 +10,32 @@ import WhiteboardsPage from "./pages/Whiteboardspage";
 import GoalsPage from "./pages/GoalsPage";
 import TeamPage from "./pages/teamPage";
 import LoginPage from "./pages/LoginPage";
-
+import ProtectedRoute from "./components/ProtectedRoute";
+import RegisterPage from "./pages/RegisterPage";
 
 export default function App() {
   return (
+  <AuthProvider>
     <Router>
       <Routes>
+
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-      <Route element={<Layout />}>  
-        <Route path="/tasks" element={<TasksPage />} />
-        <Route path="dashboards" element={<DashboardsPage />} />
-        <Route path="/docs/:folderName?" element={<DocsPage />} />
-        <Route path="/chat" element={<ChatPage />} />
-        <Route path="/whiteboards" element={<WhiteboardsPage/>} />
-        <Route path="/goals" element={<GoalsPage />} />
-        <Route path="/team" element={<TeamPage />} />
-      </Route>
+        <Route path="/register" element={<RegisterPage/>} />
+
+        <Route elemennt={<ProtectedRoute />}>
+         <Route element={<Layout />}>  
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="dashboards" element={<DashboardsPage />} />
+            <Route path="/docs/:folderName?" element={<DocsPage />} />
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/whiteboards" element={<WhiteboardsPage/>} />
+            <Route path="/goals" element={<GoalsPage />} />
+            <Route path="/team" element={<TeamPage />} />
+          </Route>
+        </Route>
       </Routes>
     </Router>
+  </AuthProvider>
   );
 }
