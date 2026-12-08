@@ -1,5 +1,9 @@
 import express from 'express';
 import cors from 'cors';
+import dotenv from 'dotenv';
+import './db.js';
+
+dotenv.config();
 
 import docsRouter from './routes/docs.js';
 import tasksRouter from './routes/tasks.js';
