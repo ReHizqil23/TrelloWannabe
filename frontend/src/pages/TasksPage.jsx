@@ -6,22 +6,39 @@ export default function TasksPage() {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newAssignee, setNewAssignee] = useState("");
 
-  // 1. Fetch Tasks dan Team Members dari API
-  useEffect(() => {
-    // Fetch Tasks
-    fetch('http://localhost:5000/api/tasks')
-      .then(res => res.json())
-      .then(data => setTasks(data))
-      .catch(err => console.error("Error fetch tasks:", err));
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-    // Fetch Team Members (untuk Dropdown Assignee)
-    fetch('http://localhost:5000/api/team')
-      .then(res => res.json())
-      .then(data => setTeamMembers(data))
-      .catch(err => console.error("Error fetch team:", err));
+  useEffect(() => {
+    const fetchData = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const [tasksResponse, teamResponse] = await Promise.all([
+          fetch('http://localhost:5000/api/tasks'),
+          fetch('http://localhost:5000/api/team')
+        ]);
+        //cek jika ada response gagal
+        if (!tasksResponse.ok || !teamResponse.ok) {
+          throw new Error("Gagal mengambil data dari server");
+        }
+
+        const tasksData = await tasksResponse.json();
+        const teamData = await teamResponse.json();
+
+        setTasks(tasksData);
+        setTeamMembers(teamData);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
   }, []);
 
-  // 2. Tambah Task (POST)
+  // 2. Tambah Tugas Baru (POST)
   const handleAddTask = async (e) => {
     e.preventDefault();
     if (newTaskTitle.trim() === "") return;
@@ -45,7 +62,8 @@ export default function TasksPage() {
       setNewTaskTitle("");
       setNewAssignee("");
     } catch (error) {
-      console.error("Gagal tambah task:", error);
+      alert("Gagal menambahkan tugas. Pastikan server menyala.");
+      console.error("Error adding task:", error);
     }
   };
 
@@ -56,10 +74,9 @@ export default function TasksPage() {
     if (currentStatus === 'review') nextStatus = 'ready';
     if (currentStatus === 'ready') nextStatus = 'issues';
 
-    // refresh UI
+    // Optimistic Update
     setTasks(tasks.map(task => task.id === id ? { ...task, status: nextStatus } : task));
 
-    // Kirim ke Backend
     try {
       await fetch(`http://localhost:5000/api/tasks/${id}`, {
         method: 'PUT',
@@ -73,10 +90,8 @@ export default function TasksPage() {
 
   // 4. Ubah Stage dari Dropdown (PUT)
   const updateTaskStage = async (id, newStage) => {
-    // refresh UI
     setTasks(tasks.map(task => task.id === id ? { ...task, stage: newStage } : task));
 
-    // Kirim ke Backend
     try {
       await fetch(`http://localhost:5000/api/tasks/${id}`, {
         method: 'PUT',
@@ -119,63 +134,78 @@ export default function TasksPage() {
         </form>
       </header>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-        {columns.map((col) => (
-          <div key={col.id} className="border-b border-gray-100 last:border-0">
-            <div className="bg-gray-50/50 px-6 py-3 flex items-center justify-between">
-              <span className={`${col.color} text-white text-[10px] font-bold px-2 py-1 rounded tracking-wider`}>{col.label}</span>
-              <span className="text-xs text-gray-400 font-bold">{tasks.filter(t => t.status === col.id).length} Tasks</span>
-            </div>
-            
-            <ul className="divide-y divide-gray-100">
-              {tasks.filter(t => t.status === col.id).map((task) => {
-                const assignee = teamMembers.find(m => m.id === task.assignee);
-                return (
-                  <li key={task.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
-                    <div className="flex items-center gap-4 flex-1">
-                      <div className="w-4 h-4 rounded-full border-2 border-gray-300"></div>
-                      <span className="font-medium text-gray-800 w-1/2 truncate">{task.title}</span>
-                    </div>
-                    
-                    <div className="flex items-center gap-4">
-                      {/* Dropdown Stage */}
-                      <select 
-                        value={task.stage} 
-                        onChange={(e) => updateTaskStage(task.id, e.target.value)}
-                        className="text-[11px] font-bold px-2 py-1 rounded-md border border-gray-200 bg-gray-50 text-gray-700 outline-none cursor-pointer"
-                      >
-                        <option value="Initiation">Initiation</option>
-                        <option value="Planning">Planning</option>
-                        <option value="Execution">Execution</option>
-                        <option value="Closing">Closing</option>
-                      </select>
+      
+      {isLoading && (
+        <div className="text-center py-10">
+          <p className="text-blue-500 font-bold animate-pulse">Memuat data tugas dan tim...</p>
+        </div>
+      )}
 
-                      {/* Assignee Avatar */}
-                      <div className="w-24 flex justify-center">
-                        {assignee ? (
-                          <div className="flex items-center gap-1">
-                            <img src={assignee.avatar} alt={assignee.name} className="w-6 h-6 rounded-full" title={assignee.name} />
-                            <span className="text-[10px] font-bold text-gray-500 truncate max-w-[50px]">{assignee.name}</span>
-                          </div>
-                        ) : (
-                          <span className="text-[10px] text-gray-400 italic">Unassigned</span>
-                        )}
+      {error && (
+        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4">
+          <strong className="font-bold">Error! </strong>
+          <span className="block sm:inline">{error}. Pastikan server backend menyala di port 5000.</span>
+        </div>
+      )}
+
+      {/*main*/}
+      {!isLoading && !error && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          {columns.map((col) => (
+            <div key={col.id} className="border-b border-gray-100 last:border-0">
+              <div className="bg-gray-50/50 px-6 py-3 flex items-center justify-between">
+                <span className={`${col.color} text-white text-[10px] font-bold px-2 py-1 rounded tracking-wider`}>{col.label}</span>
+                <span className="text-xs text-gray-400 font-bold">{tasks.filter(t => t.status === col.id).length} Tasks</span>
+              </div>
+              
+              <ul className="divide-y divide-gray-100">
+                {tasks.filter(t => t.status === col.id).map((task) => {
+                  const assignee = teamMembers.find(m => m.id === task.assignee);
+                  return (
+                    <li key={task.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                      <div className="flex items-center gap-4 flex-1">
+                        <div className="w-4 h-4 rounded-full border-2 border-gray-300"></div>
+                        <span className="font-medium text-gray-800 w-1/2 truncate">{task.title}</span>
                       </div>
                       
-                      <button onClick={() => moveTask(task.id, task.status)} className="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded hover:bg-gray-200 transition-colors font-bold w-20">
-                        Pindah &rarr;
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-              {tasks.filter(t => t.status === col.id).length === 0 && (
-                <li className="px-6 py-6 text-center text-gray-400 text-sm italic">Belum ada tugas.</li>
-              )}
-            </ul>
-          </div>
-        ))}
-      </div>
+                      <div className="flex items-center gap-4">
+                        <select 
+                          value={task.stage || 'Initiation'} 
+                          onChange={(e) => updateTaskStage(task.id, e.target.value)}
+                          className="text-[11px] font-bold px-2 py-1 rounded-md border border-gray-200 bg-gray-50 text-gray-700 outline-none cursor-pointer"
+                        >
+                          <option value="Initiation">Initiation</option>
+                          <option value="Planning">Planning</option>
+                          <option value="Execution">Execution</option>
+                          <option value="Closing">Closing</option>
+                        </select>
+
+                        <div className="w-24 flex justify-center">
+                          {assignee ? (
+                            <div className="flex items-center gap-1">
+                              <img src={assignee.avatar} alt={assignee.name} className="w-6 h-6 rounded-full" title={assignee.name} />
+                              <span className="text-[10px] font-bold text-gray-500 truncate max-w-[50px]">{assignee.name}</span>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-gray-400 italic">Unassigned</span>
+                          )}
+                        </div>
+                        
+                        <button onClick={() => moveTask(task.id, task.status)} className="text-xs bg-gray-100 text-gray-600 px-3 py-1 rounded hover:bg-gray-200 transition-colors font-bold w-20">
+                          Pindah &rarr;
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+                {tasks.filter(t => t.status === col.id).length === 0 && (
+                  <li className="px-6 py-6 text-center text-gray-400 text-sm italic">Belum ada tugas.</li>
+                )}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -5,12 +5,21 @@ export default function DocsPage() {
   const { folderName } = useParams(); 
   // 1. state awal arrry kosong
   const [docs, setDocs] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
  // ambil data dari api
- useEffect(() => {
-  fetch('https://localhost:5000/api/docs')
-    .then(response => response.json())
-    .then(data => setDocs(data));
- }, []);
+  useEffect(() => {
+  setIsLoading(true);
+  setError(null);
+  fetch('http://localhost:5000/api/docs') 
+    .then(res => {
+      if (!res.ok) throw new Error("Gagal mengambil data");
+      return res.json();
+    })
+    .then(data => setDocs(data))
+    .catch(err => setError(err.message))
+    .finally(() => setIsLoading(false));
+  }, []); 
 
   // 2. state fomr input
   const [newTitle, setNewTitle] = useState("");
@@ -39,11 +48,18 @@ export default function DocsPage() {
 
 // 4. delete docs
   const handleDeleteDoc = async (id) => {
-    if (window.confirm("Apakah Anda yakin ingin menghapus dokumen ini?")) {
-      await fetch(`https://localhost:5000/api/docs/${id}`, { method: 'DELETE' });
-      setDocs(docs.filter(doc => doc.id !== id)); //update ui
+  if (window.confirm("Yakin mau hapus?")) {
+    try {
+      setIsLoading(true);
+      await fetch(`http://localhost:5000/api/docs/${id}`, { method: 'DELETE' }); // <-- Perbaiki ke http
+      setDocs(docs.filter(doc => doc.id !== id));
+    } catch (err) {
+      setError("Gagal menghapus dokumen");
+    } finally {
+      setIsLoading(false);
     }
-  };
+  }
+};
 
   //filter logic
   const filteredDocs = folderName
@@ -53,7 +69,7 @@ export default function DocsPage() {
   return (
     <div className="flex h-full w-full overflow-hidden">
       {/* main contentya docs */}
-      <main className="flex-1 overflow-y-auto bg-[#f8f9fc] p-8">
+      <main className="flex-1 overflow-y-auto bg-[#f8f9fc] p-8"></main>
         
         <header className="mb-8">
           <h1 className="text-2xl font-bold text-[#2a2e34] mb-4">{folderName ? `Folder: ${folderName}` : 'All Documents'}</h1>
@@ -86,8 +102,14 @@ export default function DocsPage() {
           </form>
         </header>
 
+        {isLoading && (<div className="text-center py-10"><p className="text-blue-500 font-bold animate-pulse">Memuat data dari server...</p></div>)}
+        {error && (<div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4"><strong className="font-bold">Error! </strong><span className="block sm:inline">{error}</span></div>)}
+
         {/*list dokumen */}
+        {!isLoading && !error && (
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+          
+          {/* Header Tabel */}
           <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
             <div className="flex-1">Document Name</div>
             <div className="w-32">Located In</div>
@@ -95,6 +117,7 @@ export default function DocsPage() {
             <div className="w-16 text-center">Action</div>
           </div>
 
+          {/* Isi Tabel */}
           <ul className="divide-y divide-gray-100">
             {filteredDocs.map((doc) => (
               <li key={doc.id} className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors">
@@ -108,7 +131,7 @@ export default function DocsPage() {
                   </span>
                 </div>
                 <div className="w-40 text-right text-xs text-gray-400 font-medium">
-                  {doc.updated}
+                  {doc.updated || 'Baru saja'}
                 </div>
                 <div className="w-16 text-center">
                   <button 
@@ -126,14 +149,15 @@ export default function DocsPage() {
             ))}
           </ul>
 
+          {/* kalau kosong */}
           {filteredDocs.length === 0 && (
             <div className="text-center py-12 text-gray-500 text-sm">
-              Nothing to see here yet.
+              Nothing to see here yet
             </div>
           )}
         </div>
+      )}
 
-      </main>
     </div>
   );
 }
