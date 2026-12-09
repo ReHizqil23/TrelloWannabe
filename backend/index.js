@@ -27,5 +27,5 @@ app.get('/', (req, res) => {
 
 
 app.listen(PORT, () => {
-    console.log('server run on http://localhost:${PORT}');
+    console.log(`server run on http://localhost:${PORT}`);
 });

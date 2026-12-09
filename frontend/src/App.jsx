@@ -23,7 +23,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage/>} />
 
-        <Route elemennt={<ProtectedRoute />}>
+        <Route element={<ProtectedRoute />}>
          <Route element={<Layout />}>  
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="dashboards" element={<DashboardsPage />} />

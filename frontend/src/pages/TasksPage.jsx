@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 
+
 export default function TasksPage() {
   const [tasks, setTasks] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
@@ -27,8 +28,8 @@ export default function TasksPage() {
         const tasksData = await tasksResponse.json();
         const teamData = await teamResponse.json();
 
-        setTasks(tasksData);
-        setTeamMembers(teamData);
+        setTasks(Array.isArray(tasksData) ? tasksData : []);
+        setTeamMembers(Array.isArray(teamData) ? teamData : []);
       } catch (err) {
         setError(err.message);
       } finally {
@@ -160,7 +161,6 @@ export default function TasksPage() {
               
               <ul className="divide-y divide-gray-100">
                 {tasks.filter(t => t.status === col.id).map((task) => {
-                  const assignee = teamMembers.find(m => m.id === task.assignee);
                   return (
                     <li key={task.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
                       <div className="flex items-center gap-4 flex-1">
@@ -179,12 +179,12 @@ export default function TasksPage() {
                           <option value="Execution">Execution</option>
                           <option value="Closing">Closing</option>
                         </select>
-
+                      
                         <div className="w-24 flex justify-center">
-                          {assignee ? (
+                          {task.assignee_name ? (
                             <div className="flex items-center gap-1">
-                              <img src={assignee.avatar} alt={assignee.name} className="w-6 h-6 rounded-full" title={assignee.name} />
-                              <span className="text-[10px] font-bold text-gray-500 truncate max-w-[50px]">{assignee.name}</span>
+                              <img src={assignee.avatar} alt={task.assignee_name} className="w-6 h-6 rounded-full" title={task.assignee.name} />
+                              <span className="text-[10px] font-bold text-gray-500 truncate max-w-[50px]">{task.assignee_name}</span>
                             </div>
                           ) : (
                             <span className="text-[10px] text-gray-400 italic">Unassigned</span>

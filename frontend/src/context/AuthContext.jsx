@@ -18,7 +18,7 @@ export const AuthProvider = ({ children }) => {
         }, []);
     
         //fungsi login dan nyimpen user dan token ke state dan localstorage
-    const login = (userData, token) => {
+    const login = (userData, userToken) => {
         setUser(userData);
         setToken(token);
         localStorage.setItem('token',userToken);
