@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { AuthContext } from '../context/AuthContext';
 
 export default function TeamPage() {
   const [members, setMembers] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  
+  const {user} = useContext(AuthContext);
+  const isAdmin = user?.role === 'Admin';
   // State form
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -78,16 +80,16 @@ export default function TeamPage() {
           <h1 className="text-2xl font-bold text-gray-800">Team Members</h1>
           <p className="text-sm text-gray-500 mt-1">Kelola anggota tim dan divisi mereka.</p>
         </div>
-        <button 
-          onClick={() => setShowForm(!showForm)}
-          className="bg-[#7b68ee] text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors shadow-sm"
-        >
-          {showForm ? 'Batal' : '+ Invite Member'}
-        </button>
+        {/*buat tampilan admin*/ }
+        {isAdmin && (
+          <button onClick={() => setShowForm(!showForm)} className="bg-[#7b68ee] text-white px-5 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors shadow-sm">
+            {showForm ? 'Batal' : '+ Invite Member'}
+          </button>
+        )}
       </header>
 
       {/*invite memeber */}
-      {showForm && (
+      {isAdmin && showForm  (
         <form onSubmit={handleInvite} className="mb-8 bg-white p-6 rounded-xl shadow-sm border border-gray-200 flex flex-wrap gap-4 items-end">
           <div className="flex-1 min-w-[200px]">
             <label className="block text-xs font-bold text-gray-600 mb-1">Nama Lengkap</label>

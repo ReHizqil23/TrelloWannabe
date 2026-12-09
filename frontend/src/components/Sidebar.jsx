@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {AuthContext} from '../context/AuthContext';
 
 export default function Sidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
-  
+  const navigate = useNavigate();
+
+  //ambil data user dn fungsi logout dari context
   
   const [isDocsOpen, setIsDocsOpen] = useState(currentPath.startsWith('/docs'));
+
+  const handleLogout = () => {
+    logout(); //hapus token dari context dan local storage
+    navigate('/login'); //balik ke halaman login
+  }
 
   const navItems = [
     { id: 1, label: 'Home', to: '/' },
@@ -77,6 +85,24 @@ export default function Sidebar() {
           </Link>
         ))}
       </nav>
+      <div className="p-4 border-t border-gray-100">
+        <div className="flex items-center gap-3 mb-4">
+          {/* Avatar inisial nama */}
+          <div className="w-10 h-10 rounded-full bg-[#7b68ee] flex items-center justify-center text-white font-bold">
+            {user?.name?.charAt(0).toUpperCase() || 'U'}
+          </div>
+          <div className="overflow-hidden">
+            <p className="text-sm font-bold text-gray-800 truncate">{user?.name || 'User'}</p>
+            <p className="text-xs text-[#7b68ee] font-bold">{user?.role || 'Member'}</p>
+          </div>
+        </div>
+        <button 
+          onClick={handleLogout}
+          className="w-full text-left px-3 py-2 text-sm font-bold text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+        >
+          Logout
+        </button>
+      </div>
     </aside>
   );
 }
