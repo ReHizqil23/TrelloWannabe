@@ -8,33 +8,34 @@ const router = express.Router();
 // register logic
 
 router.post('/register', async (req,res) => {
-    const { name, email, password, role } = req.body;
-
-    try {
-        //cek apakah email sudah terdaftar
-        const userExists = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
-        if (userExists.rows.length > 0){
-            return res.status(400).json({ message: "Email sudah terdaftar" });
+    const {name, email, password} = req.body;
+    try{
+        const userExist = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+        if (userExist.rows.length > 0){
+            return res.status(400).json({message: "Email sudah terdaftar !"});
         }
-        //hash password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+    
+    //cek apakah ini user pertama (RCBA pakai first registered user, user pertama otomatis jadi admin)
+    const countUsers = await pool.query('SELECT COUNT(*) FROM users');
+    const isFirstUser = parseInt(countUsers.rows[0].count) === 0;
+    const assignedRole = isFirstUser ? 'Admin' : 'member';
 
-        //insert user baruy ke database
-        //jika role tidak diiisi, defaultnya 'member'
-        const newUser = await pool.query(
-            'INSERT INTO users (name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING id, name, email, role',
-            [name, email, hashedPassword, role || 'member']
-        );
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password,salt);
 
-        res.status(201).json({
-            message: "Registrasi Berhasil",
-            user: newUser.rows[0]
-        });
-    }catch (error) {
-        console.error(error.message);
-        res.status(500).json({ message: "Terjadi kesalahan server" });
-    }
+    const newUser = await pool.query(
+        'INSERT INTO users (name, email, password, role) VALUES ($1,$2,$3,$4) RETURNING id, name, email, role',
+        [name, email, hashedPassword, assignedRole]
+    );
+    res.status (201).json({
+        message : `Registrasi berhasil ! Anda terdaftar sebagai ${assignedRole}.`,
+        user: newUser.rows[0]
+    });
+} catch (error) {
+    console.error(error);
+    res.status(500).json({message: "Terjadi kesalahan pada server"})
+}
+
 })
 
 // login logic
