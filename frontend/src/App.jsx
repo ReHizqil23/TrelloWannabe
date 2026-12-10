@@ -12,6 +12,8 @@ import TeamPage from "./pages/teamPage";
 import LoginPage from "./pages/LoginPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPage from "./pages/RegisterPage";
+import BoardPage from './pages/BoardPage';
+
 
 export default function App() {
   return (
@@ -26,6 +28,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
          <Route element={<Layout />}>  
             <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/tasks/:boardId" element={<BoardPage />} />
             <Route path="dashboards" element={<DashboardsPage />} />
             <Route path="/docs/:folderName?" element={<DocsPage />} />
             <Route path="/chat" element={<ChatPage />} />
