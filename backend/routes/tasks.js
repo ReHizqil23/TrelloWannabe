@@ -56,4 +56,31 @@ router.delete('/:id', async(req,res) => {
   }
 })
 
+//update detail task (judul, deskripsi dan priority)
+router.put('/:id', async (req, res) => {
+  const {id} = req.params;
+  const {title, description, priority} = req.body;
+
+  try{
+    const result = await pool.query(
+      `UPDATE tasks
+      SET title = COALESCE($1, title),
+          description = COALESCE($2, description),
+          priority = COALESCE($3, priority)
+      WHERE id = $4 RETURNING *
+      `,
+      [title, description, priority, id]
+    );
+    if (result.rows.length === 0){
+      return res.status(404).json({
+        message: "Task tidak ditemukan !"
+      });
+    }
+    res.status(200).json({message: "Task berhasil diupdate", data: result.rows[0]});
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({message: "Gagal mengupdate task"});
+  }
+});
+
 export default router;
