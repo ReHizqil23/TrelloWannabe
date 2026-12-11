@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import ConfirmModal from '../components/ConfirmModal';
+import Toast from '../components/Toast';
 
 export default function BoardPage() {
   const { boardId } = useParams();
@@ -12,6 +14,10 @@ export default function BoardPage() {
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [editPriority, setEditPriority] = useState();
+  const [toast, setToast] = useState(null);
+  const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [taskToDelete, setTaskToDelete] = useState(null)
 
   
   // 1. Ambil data kolom & tugas dari API
@@ -38,9 +44,9 @@ export default function BoardPage() {
   }, [boardId]);
 
   // 2. Fungsi Tambah Tugas (Sementara pakai prompt biar cepat)
-  const handleAddTask = async (columnId) => {
-    const title = window.prompt("Masukkan judul tugas baru:");
-    if (!title) return;
+  const handleSaveNewTask = async (e, columnId) => {
+    e.preventDefault();
+    if (!newTaskTitle.trim()) return;
 
     try {
       const response = await fetch('http://localhost:5000/api/tasks', {
@@ -52,28 +58,37 @@ export default function BoardPage() {
       
       if (response.ok) {
         setTasks([...tasks, result.data]); // Update UI
+        setNewTaskTitle("");
+        setAddingTaskColumnId(null);
+        setToast({message: "Tugas berhasil ditambahkan", type: "success"});
       }
     } catch (error) {
-      alert("Gagal menambah tugas");
+      setToast({message: "Gagal menambah tugas.",type:"error"});
     }
   };
   //fungsi hapus tugas
-  const handleDeleteTask = async (e, taskId) => {
-    e.stopPropagation(); //mencegah klik tembus ke card
+  const confirmDeleteTask = async () => {
+    if (!taskToDelete)return; //mencegah klik tembus ke card
+     
 
-    if (!window.confirm("Yakin mau hapus tugas ini ?"))
-      return;
     try{
-      const response = await fetch(`http://localhost:5000/api/tasks/${taskId}`,{
+      const response = await fetch(`http://localhost:5000/api/tasks/${taskToDelete}`,{
         method: 'DELETE'
       });
       
+      
       if (response.ok){
         //menghapus dari state react agar langsung hilang dari layar
-        setTasks(tasks.filter( t => t.id !== taskId));
+        setTasks(tasks.filter( t => t.id !== taskToDelete));
+        setToast({message: "Tugas berhasil dihapus!",type: "success"})
+      } else {
+        setToast({ message: "Server menolak permintaan hapus.", type: "error" });
       }
     } catch (error) {
-      alert("Gagal menghapus tugas")
+      console.error("Fetch Error:", error);
+      setToast({ message: "Gagal menghapus tugas.", type: "error" });
+    } finally {
+      setTaskToDelete(null); 
     }
   }
 
@@ -143,7 +158,11 @@ return (
                   className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer relative group"
                 >
                   <button 
-                    onClick={(e) => handleDeleteTask(e, task.id)}
+                    
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTaskToDelete(task.id);
+                    }}
                     className="absolute top-2 right-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -159,12 +178,29 @@ return (
             </div>
 
             <div className="p-3 border-t border-gray-200">
-              <button 
-                onClick={() => handleAddTask(col.id)}
-                className="w-full text-left text-sm font-bold text-gray-500 hover:text-[#7b68ee] hover:bg-gray-200 p-2 rounded transition-colors"
-              >
+              {addingTaskColumnId === col.id ? (
+                <form onSubmit={(e) => handleSaveNewTask(e, col.id)} className="flex flex-col gap-2">
+                  <input 
+                    type="text" 
+                    autoFocus
+                    placeholder="Judul tugas..." 
+                    value={newTaskTitle}
+                    onChange={(e) => setNewTaskTitle(e.target.value)}
+                    className="w-full border border-gray-300 p-2 rounded text-sm outline-none focus:border-[#7b68ee]"
+                  />
+                  <div className="flex gap-2">
+                    <button type="submit" className="bg-[#7b68ee] text-white px-3 py-1 rounded text-xs font-bold">Simpan</button>
+                    <button type="button" onClick={() => setAddingTaskColumnId(null)} className="text-gray-500 text-xs font-bold hover:underline">Batal</button>
+                  </div>
+                </form>
+              ) : (
+                <button 
+                  onClick={() => setAddingTaskColumnId(col.id)}
+                  className="w-full text-left text-sm font-bold text-gray-500 hover:text-[#7b68ee] hover:bg-gray-200 p-2 rounded transition-colors"
+                >
                 + Add Task
               </button>
+              )}
             </div>
           </div>
         ))}
@@ -231,6 +267,23 @@ return (
             </div>
           </div>
         </div>
+      )}
+      {/* Modal Konfirmasi Hapus */}
+      <ConfirmModal 
+        isOpen={taskToDelete !== null}
+        title="Hapus Tugas"
+        message="Apakah kamu yakin ingin menghapus tugas ini? Tindakan ini tidak dapat dibatalkan."
+        onConfirm={confirmDeleteTask}
+        onCancel={() => setTaskToDelete(null)}
+      />
+
+      {/* Toast Notification */}
+      {toast && (
+        <Toast 
+          message={toast.message} 
+          type={toast.type} 
+          onClose={() => setToast(null)} 
+        />
       )}
     </div>
   );

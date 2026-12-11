@@ -1,0 +1,20 @@
+import { useEffect } from 'react';
+
+export default function Toast({ message, type = 'success', onClose }) {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      onClose();
+    }, 3000); // Hilang setelah 3 detik
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
+
+  return (
+    <div className="fixed bottom-5 right-5 z-[110] animate-slide-up">
+      <div className={`${bgColor} text-white px-6 py-3 rounded-lg shadow-lg font-bold flex items-center gap-2`}>
+        {type === 'success' ? '✅' : '❌'} {message}
+      </div>
+    </div>
+  );
+}
