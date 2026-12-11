@@ -2,144 +2,164 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 
 export default function DocsPage() {
-  const { folderName } = useParams(); 
-  // 1. state awal arrry kosong
+  const { folderName } = useParams();
   const [docs, setDocs] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
- // ambil data dari api
-  useEffect(() => {
-  setIsLoading(true);
-  setError(null);
-  fetch('http://localhost:5000/api/docs') 
-    .then(res => {
-      if (!res.ok) throw new Error("Gagal mengambil data");
-      return res.json();
-    })
-    .then(data => setDocs(data))
-    .catch(err => setError(err.message))
-    .finally(() => setIsLoading(false));
-  }, []); 
-
-  // 2. state fomr input
   const [newTitle, setNewTitle] = useState("");
-  const [newFolder, setNewFolder] = useState(
-    folderName ? folderName.charAt(0).toUpperCase() + folderName.slice(1) : "Uncategorized"
-  );
-    
- 
-  // 3 add docs
+  const [newFolder, setNewFolder] = useState(folderName || "Uncategorized");
+  const [isLoading, setIsLoading] = useState(true);
+
+  // State untuk Editor Modal
+  const [selectedDoc, setSelectedDoc] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  const fetchDocs = async () => {
+    setIsLoading(true);
+    try {
+      const response = await fetch('http://localhost:5000/api/docs');
+      const data = await response.json();
+      setDocs(data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDocs();
+  }, []);
+
   const handleAddDoc = async (e) => {
     e.preventDefault();
     if (newTitle.trim() === "") return;
 
-    const response = await fetch ('http://localhost:5000/api/docs', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ title: newTitle, folder: newFolder })
-    });
-    const result = await response.json();
-
-    setDocs([...docs, result.data]);
-    setNewTitle("");  
-  }
-
-// 4. delete docs
-  const handleDeleteDoc = async (id) => {
-  if (window.confirm("Yakin mau hapus?")) {
     try {
-      setIsLoading(true);
-      await fetch(`http://localhost:5000/api/docs/${id}`, { method: 'DELETE' }); // <-- Perbaiki ke http
-      setDocs(docs.filter(doc => doc.id !== id));
-    } catch (err) {
-      setError("Gagal menghapus dokumen");
-    } finally {
-      setIsLoading(false);
+      const response = await fetch('http://localhost:5000/api/docs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: newTitle, folder: newFolder })
+      });
+      const result = await response.json();
+      
+      if (response.ok) {
+        setDocs([result.data, ...docs]);
+        setNewTitle("");
+        // Langsung buka dokumen yang baru dibuat
+        handleOpenDoc(result.data.id);
+      }
+    } catch (error) {
+      console.error(error);
     }
-  }
-};
+  };
 
-  //filter logic
-  const filteredDocs = folderName
+  const handleDeleteDoc = async (e, id) => {
+    e.stopPropagation(); // Mencegah modal terbuka saat klik hapus
+    if (!window.confirm("Yakin hapus dokumen ini?")) return;
+    try {
+      await fetch(`http://localhost:5000/api/docs/${id}`, { method: 'DELETE' });
+      setDocs(docs.filter(d => d.id !== id));
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  // Fungsi Buka Dokumen
+  const handleOpenDoc = async (id) => {
+    try {
+      const response = await fetch(`http://localhost:5000/api/docs/${id}`);
+      const data = await response.json();
+      if (response.ok) {
+        setSelectedDoc(data);
+        setEditTitle(data.title);
+        setEditContent(data.content || "");
+      }
+    } catch (error) {
+      console.error("Gagal membuka dokumen", error);
+    }
+  };
+
+  // Fungsi Simpan Dokumen
+  const handleSaveDoc = async () => {
+    if (!selectedDoc) return;
+    setIsSaving(true);
+    try {
+      const response = await fetch(`http://localhost:5000/api/docs/${selectedDoc.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: editTitle, content: editContent })
+      });
+      
+      if (response.ok) {
+        // Update list di belakang layar agar judulnya berubah
+        setDocs(docs.map(d => d.id === selectedDoc.id ? { ...d, title: editTitle } : d));
+        setSelectedDoc(null); // Tutup modal
+      }
+    } catch (error) {
+      alert("Gagal menyimpan dokumen");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const filteredDocs = folderName 
     ? docs.filter(doc => doc.folder.toLowerCase() === folderName.toLowerCase())
     : docs;
 
   return (
-    <div className="flex h-full w-full overflow-hidden">
-      {/* main contentya docs */}
-      <main className="flex-1 overflow-y-auto bg-[#f8f9fc] p-8"></main>
-        
-        <header className="mb-8">
-          <h1 className="text-2xl font-bold text-[#2a2e34] mb-4">{folderName ? `Folder: ${folderName}` : 'All Documents'}</h1>
-          
-          {/* form add document */}
-          <form onSubmit={handleAddDoc} className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-            <input 
-              type="text" 
-              placeholder="Judul dokumen baru..." 
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              className="flex-1 min-w-[200px] border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee]"
-              required
-            />
-            <select 
-              value={newFolder}
-              onChange={(e) => setNewFolder(e.target.value)}
-              className="border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee] bg-white"
-            >
-              <option value="Uncategorized">Uncategorized</option>
-              <option value="Releases">Releases</option>
-              <option value="Sprints">Sprints</option>
-            </select>
-            <button 
-              type="submit" 
-              className="bg-[#7b68ee] text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors shadow-sm"
-            >
-              + Add Document
-            </button>
-          </form>
-        </header>
+    <div className="p-8 w-full h-full overflow-y-auto bg-[#f8f9fc] relative">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6">
+        {folderName ? `Folder: ${folderName}` : 'All Documents'}
+      </h1>
 
-        {isLoading && (<div className="text-center py-10"><p className="text-blue-500 font-bold animate-pulse">Memuat data dari server...</p></div>)}
-        {error && (<div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4"><strong className="font-bold">Error! </strong><span className="block sm:inline">{error}</span></div>)}
+      <form onSubmit={handleAddDoc} className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
+        <input 
+          type="text" 
+          placeholder="Judul dokumen baru..." 
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          className="flex-1 min-w-[200px] border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee]"
+          required
+        />
+        <select 
+          value={newFolder}
+          onChange={(e) => setNewFolder(e.target.value)}
+          className="border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee] bg-white"
+        >
+          <option value="Uncategorized">Uncategorized</option>
+          <option value="Releases">Releases</option>
+          <option value="Sprints">Sprints</option>
+        </select>
+        <button type="submit" className="bg-[#7b68ee] text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors">
+          + Add Document
+        </button>
+      </form>
 
-        {/*list dokumen */}
-        {!isLoading && !error && (
+      {isLoading ? (
+        <p className="font-bold text-blue-500">Memuat dokumen...</p>
+      ) : (
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-          
-          {/* Header Tabel */}
-          <div className="flex items-center justify-between px-6 py-4 bg-gray-50 border-b border-gray-200 text-xs font-bold text-gray-500 uppercase tracking-wider">
-            <div className="flex-1">Document Name</div>
-            <div className="w-32">Located In</div>
-            <div className="w-40 text-right">Last Updated</div>
-            <div className="w-16 text-center">Action</div>
-          </div>
-
-          {/* Isi Tabel */}
           <ul className="divide-y divide-gray-100">
             {filteredDocs.map((doc) => (
-              <li key={doc.id} className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors">
-                <div className="flex-1 flex items-center gap-3">
+              <li 
+                key={doc.id} 
+                onClick={() => handleOpenDoc(doc.id)}
+                className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 cursor-pointer transition-colors group"
+              >
+                <div className="flex items-center gap-3">
                   <span className="text-xl">📄</span>
-                  <span className="font-bold text-[#2a2e34]">{doc.title}</span>
+                  <span className="font-bold text-gray-800 group-hover:text-[#7b68ee]">{doc.title}</span>
                 </div>
-                <div className="w-32">
+                <div className="flex items-center gap-4">
                   <span className="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-1 rounded">
                     {doc.folder}
                   </span>
-                </div>
-                <div className="w-40 text-right text-xs text-gray-400 font-medium">
-                  {doc.updated || 'Baru saja'}
-                </div>
-                <div className="w-16 text-center">
                   <button 
-                    onClick={() => handleDeleteDoc(doc.id)}
-                    className="text-red-400 hover:text-red-600 transition-colors p-2"
+                    onClick={(e) => handleDeleteDoc(e, doc.id)} 
+                    className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity p-2"
                     title="Hapus Dokumen"
                   >
-                    {/* Ikon Tempat Sampah SVG */}
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                       <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
                     </svg>
@@ -147,17 +167,63 @@ export default function DocsPage() {
                 </div>
               </li>
             ))}
+            {filteredDocs.length === 0 && (
+              <li className="text-center py-8 text-gray-500">Belum ada dokumen di sini.</li>
+            )}
           </ul>
-
-          {/* kalau kosong */}
-          {filteredDocs.length === 0 && (
-            <div className="text-center py-12 text-gray-500 text-sm">
-              Nothing to see here yet
-            </div>
-          )}
         </div>
       )}
 
+      {/* ================= EDITOR MODAL ================= */}
+      {selectedDoc && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden">
+            
+            {/* Header Modal */}
+            <div className="flex justify-between items-center p-4 border-b bg-gray-50">
+              <input 
+                type="text"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                className="text-2xl font-bold text-gray-800 bg-transparent outline-none border-b-2 border-transparent focus:border-[#7b68ee] w-full mr-4"
+                placeholder="Judul Dokumen"
+              />
+              <button onClick={() => setSelectedDoc(null)} className="text-gray-400 hover:text-red-500 text-3xl font-bold leading-none">
+                &times;
+              </button>
+            </div>
+
+            {/* Editor Content */}
+            <div className="flex-1 p-8 overflow-y-auto bg-white">
+              <textarea 
+                value={editContent}
+                onChange={(e) => setEditContent(e.target.value)}
+                className="w-full h-full resize-none outline-none text-gray-700 leading-relaxed text-lg"
+                placeholder="Mulai menulis catatan atau dokumentasi kamu di sini..."
+              ></textarea>
+            </div>
+
+            {/* Footer */}
+            <div className="p-4 border-t bg-gray-50 flex justify-between items-center">
+              <span className="text-xs text-gray-400">
+                Terakhir diperbarui: {new Date(selectedDoc.updated_at).toLocaleString('id-ID')}
+              </span>
+              <div className="flex gap-3">
+                <button onClick={() => setSelectedDoc(null)} className="px-5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 rounded-lg">
+                  Batal
+                </button>
+                <button 
+                  onClick={handleSaveDoc} 
+                  disabled={isSaving}
+                  className="px-6 py-2 text-sm font-bold text-white bg-[#7b68ee] hover:bg-purple-700 rounded-lg shadow-sm disabled:opacity-50"
+                >
+                  {isSaving ? 'Menyimpan...' : 'Simpan Dokumen'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
