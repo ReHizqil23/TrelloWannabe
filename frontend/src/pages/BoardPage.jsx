@@ -50,6 +50,26 @@ export default function BoardPage() {
       alert("Gagal menambah tugas");
     }
   };
+  //fungsi hapus tugas
+  const handleDeleteTask = async (e, taskId) => {
+    e.stopPropagation(); //mencegah klik tembus ke card
+
+    if (!window.confirm("Yakin mau hapus tugas ini ?"))
+      return;
+    try{
+      const response = await fetch(`http://localhost:5000/api/tasks/${taskId}`,{
+        method: 'DELETE'
+      });
+      
+      if (response.ok){
+        //menghapus dari state react agar langsung hilang dari layar
+        setTasks(tasks.filter( t => t.id !== taskId));
+      }
+    } catch (error) {
+      alert("Gagal menghapus tugas")
+    }
+  }
+
 
   if (isLoading) return <div className="p-10 font-bold">Memuat Board...</div>;
 
@@ -78,16 +98,26 @@ export default function BoardPage() {
             </div>
 
             {/* List Tugas */}
-            <div className="p-3 flex-1 overflow-y-auto space-y-3 min-h-[150px]">
-              {tasks.filter(t => t.column_id === col.id).map(task => (
-                <div key={task.id} className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer">
+            {tasks.filter(t => t.column_id === col.id).map(task => (
+                <div key={task.id} className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer relative group">
+                  
+                  {/* Tombol Hapus (Muncul saat di-hover) */}
+                  <button 
+                    onClick={(e) => handleDeleteTask(e, task.id)}
+                    className="absolute top-2 right-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
+                    title="Hapus Tugas"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                      <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                    </svg>
+                  </button>
+
                   <span className="text-[10px] font-bold text-orange-500 bg-orange-50 px-2 py-1 rounded">
                     {task.priority}
                   </span>
-                  <h3 className="font-bold text-gray-800 mt-2 text-sm">{task.title}</h3>
+                  <h3 className="font-bold text-gray-800 mt-2 text-sm pr-6">{task.title}</h3>
                 </div>
               ))}
-            </div>
 
             {/* Tombol Tambah Tugas */}
             <div className="p-3 border-t border-gray-200">
