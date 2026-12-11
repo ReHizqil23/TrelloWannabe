@@ -28,8 +28,8 @@ export default function TeamPage() {
       try {
         const response = await fetch('http://localhost:5000/api/team');
         if (!response.ok) throw new Error("Gagal mengambil data tim");
-        
         const data = await response.json();
+        console.log("Data tim yang diterima React:", data);
         setMembers(data);
       } catch (err) {
         setError(err.message);
@@ -41,6 +41,8 @@ export default function TeamPage() {
     fetchTeam();
   }, []);
 
+  
+  const divisions = ['Engineering', 'Design', 'Product', 'Marketing', 'Uncategorized'];
 
   return (
     <div className="p-8 w-full relative">
@@ -66,10 +68,50 @@ export default function TeamPage() {
         </div>
       )}
 
+      
       {/* KONTEN UTAMA (Daftar Anggota) */}
       {!isLoading && !error && (
         <div className="space-y-8">
-          {/* ... (Kode map divisions dan render kartu anggota tetap sama) ... */}
+        {divisions.map(division => {
+            // Filter user berdasarkan divisi
+            const membersInDivision = members.filter(m => (m.division || 'Uncategorized') === division);
+            
+            // Kalau nggak ada anggota di divisi ini, jangan tampilkan judul divisinya
+            if (membersInDivision.length === 0) return null;
+
+            return (
+              <div key={division}>
+                <h2 className="text-lg font-bold text-gray-700 mb-4 pb-2 border-b border-gray-200">
+                  {division} Division
+                </h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  {membersInDivision.map(member => (
+                    <div key={member.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition-shadow">
+                      <img 
+                        src={member.avatar || `https://i.pravatar.cc/150?u=${member.id}`} 
+                        alt={member.name} 
+                        className="w-12 h-12 rounded-full bg-gray-200 object-cover" 
+                      />
+                      <div>
+                        <h3 className="font-bold text-gray-800">{member.name}</h3>
+                        <p className="text-xs text-gray-500 font-medium">{member.email}</p>
+                        <span className={`inline-block mt-2 text-[10px] font-bold px-2 py-0.5 rounded ${member.role === 'Admin' ? 'bg-red-100 text-red-600' : 'bg-[#7b68ee]/10 text-[#7b68ee]'}`}>
+                          {member.role}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Kalau sama sekali belum ada user yang daftar */}
+          {members.length === 0 && (
+            <div className="text-center py-12 text-gray-500 border-2 border-dashed border-gray-300 rounded-xl">
+              Belum ada anggota tim yang mendaftar.
+            </div>
+          )}
         </div>
       )}
 
