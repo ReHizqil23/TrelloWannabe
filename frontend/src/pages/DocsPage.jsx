@@ -46,7 +46,6 @@ export default function DocsPage() {
       if (response.ok) {
         setDocs([result.data, ...docs]);
         setNewTitle("");
-        // Langsung buka dokumen yang baru dibuat
         handleOpenDoc(result.data.id);
       }
     } catch (error) {
@@ -55,7 +54,7 @@ export default function DocsPage() {
   };
 
   const handleDeleteDoc = async (e, id) => {
-    e.stopPropagation(); // Mencegah modal terbuka saat klik hapus
+    e.stopPropagation(); 
     if (!window.confirm("Yakin hapus dokumen ini?")) return;
     try {
       await fetch(`http://localhost:5000/api/docs/${id}`, { method: 'DELETE' });
@@ -92,9 +91,9 @@ export default function DocsPage() {
       });
       
       if (response.ok) {
-        // Update list di belakang layar agar judulnya berubah
+        // untuk Update list di back ground
         setDocs(docs.map(d => d.id === selectedDoc.id ? { ...d, title: editTitle } : d));
-        setSelectedDoc(null); // Tutup modal
+        setSelectedDoc(null); //buat nutup modal
       }
     } catch (error) {
       alert("Gagal menyimpan dokumen");
@@ -174,7 +173,7 @@ export default function DocsPage() {
         </div>
       )}
 
-      {/* ================= EDITOR MODAL ================= */}
+      {/* modal editor */}
       {selectedDoc && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden">
