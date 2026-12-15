@@ -1,6 +1,11 @@
+//components
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
+import { Toaster } from '@/components/ui/sonner';
+import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
+
+//pages
 import LandingPage from "./pages/LandingPage";
 import TasksPage from "./pages/TasksPage";
 import DashboardsPage from "./pages/DashboardsPage";
@@ -10,9 +15,9 @@ import WhiteboardsPage from "./pages/Whiteboardspage";
 import GoalsPage from "./pages/GoalsPage";
 import TeamPage from "./pages/teamPage";
 import LoginPage from "./pages/LoginPage";
-import ProtectedRoute from "./components/ProtectedRoute";
 import RegisterPage from "./pages/RegisterPage";
 import BoardPage from './pages/BoardPage';
+
 
 
 export default function App() {
@@ -39,6 +44,7 @@ export default function App() {
         </Route>
       </Routes>
     </Router>
+    <Toaster richColors position="bottom-right" />
   </AuthProvider>
   );
 }

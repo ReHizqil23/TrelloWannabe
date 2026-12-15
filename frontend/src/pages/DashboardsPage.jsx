@@ -1,20 +1,18 @@
-import { useState, useEffect } from 'react';
-import FetchData from '../components/FetchData';
+import { Link } from 'react-router-dom';
+import { useFetch } from '../hooks/useFetch';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 
 export default function DashboardsPage() {
-  const [tasks, setTasks] = useState([]);
+  const { data: tasks = [], isLoading: loadTasks } = useFetch('/api/tasks');
+  const { data: team = [] } = useFetch('/api/team');
+  const { data: boards = [] } = useFetch('/api/boards');
+  const { data: goals = [] } = useFetch('/api/goals');
 
-  useEffect(() => {
-    const savedTasks = localStorage.getItem('trello_wannabe_tasks');
-    if (savedTasks) {
-      setTasks(JSON.parse(savedTasks));
-    }
-  }, []);
-
-  
   const totalTasks = tasks.length;
-  const completedTasks = tasks.filter(t => t.status === 'ready').length;
-  const progressPercentage = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+  const completedTasks = tasks.filter((t) => t.column_name === 'Ready').length;
+  const progress = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
 
   return (
     <div className="p-8 w-full">
@@ -23,54 +21,93 @@ export default function DashboardsPage() {
         <p className="text-sm text-gray-500 mt-1">Pantau produktivitas dan data tim kamu di sini.</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        
-        {/* Widget 1: Total Tasks (Dinamis) */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col justify-between">
-          <div>
-            <p className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-2">Total Tasks</p>
-            <h2 className="text-4xl font-extrabold text-[#2a2e34]">{totalTasks}</h2>
-          </div>
-          <div className="mt-4 flex items-center text-sm text-[#7b68ee] font-bold">
-            <span>Trello Task</span>
-          </div>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total Boards</CardDescription>
+            <CardTitle className="text-3xl">{boards.length}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/tasks">Lihat semua</Link>
+            </Button>
+          </CardContent>
+        </Card>
 
-        {/* Widget 2: Progress Bar (Dinamis) */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-          <p className="text-sm font-bold text-gray-400 uppercase tracking-wider mb-4">Task Completion</p>
-          <div className="flex items-center gap-4">
-            <div className="flex-1 bg-gray-100 rounded-full h-4">
-              <div 
-                className="bg-green-500 h-4 rounded-full transition-all duration-500" 
-                style={{ width: `${progressPercentage}%` }}
-              ></div>
-            </div>
-            <span className="font-bold text-[#2a2e34]">{progressPercentage}%</span>
-          </div>
-          <p className="text-xs text-gray-500 mt-2">{completedTasks} dari {totalTasks} tugas selesai.</p>
-        </div>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Total Tasks</CardDescription>
+            <CardTitle className="text-3xl">{totalTasks}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-xs text-muted-foreground">{completedTasks} selesai di kolom Ready</p>
+          </CardContent>
+        </Card>
 
-        {/* Widget 3: Fetch Data Team Members */}
-        <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 row-span-2">
-          <div className="flex items-center justify-between mb-4 border-b border-gray-100 pb-2">
-            <p className="text-sm font-bold text-gray-400 uppercase tracking-wider">Team Members (API)</p>
-            <span className="text-[10px] font-bold bg-blue-100 text-blue-600 px-2 py-1 rounded">useEffect</span>
-          </div>
-          <div className="h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-            <FetchData />
-          </div>
-        </div>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Team Members</CardDescription>
+            <CardTitle className="text-3xl">{team.length}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/team">Lihat tim</Link>
+            </Button>
+          </CardContent>
+        </Card>
 
+        <Card>
+          <CardHeader className="pb-2">
+            <CardDescription>Goals</CardDescription>
+            <CardTitle className="text-3xl">{goals.length}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline" size="sm">
+              <Link to="/goals">Lihat goals</Link>
+            </Button>
+          </CardContent>
+        </Card>
       </div>
-      {/* TOAST NOTIFICATION */}
-            {toast && (
-              <Toast 
-                message={toast.message} 
-                type={toast.type} 
-                onClose={() => setToast(null)} 
-              />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Task Completion</CardTitle>
+            <CardDescription>
+              {completedTasks} dari {totalTasks} tugas selesai
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <Progress value={progress} />
+            <div className="text-sm font-bold text-[#2a2e34]">{progress}%</div>
+            {loadTasks && (
+              <p className="text-xs text-blue-500 font-bold animate-pulse">Memuat data...</p>
             )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Goals Progress</CardTitle>
+            <CardDescription>Progress tiap goals</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {goals.length === 0 ? (
+              <p className="text-sm text-gray-500 italic">Belum ada goals.</p>
+            ) : (
+              goals.slice(0, 5).map((g) => (
+                <div key={g.id} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-bold text-gray-700">{g.title}</span>
+                    <span className="text-gray-500">{g.progress || 0}%</span>
+                  </div>
+                  <Progress value={Number(g.progress) || 0} />
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

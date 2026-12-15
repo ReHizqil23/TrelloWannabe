@@ -3,7 +3,7 @@ import { apiFetch } from '../lib/api';
 
 // Hook untuk GET data: data, loading, error, refetch
 export function useFetch(path) {
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
