@@ -24,81 +24,66 @@ export default function BoardPage() {
   
   // 1. Ambil data kolom & tugas dari API
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [colsRes, tasksRes] = await Promise.all([
-          fetch(`http://localhost:5000/api/columns/${boardId}`),
-          fetch(`http://localhost:5000/api/tasks/board/${boardId}`)
-        ]);
-        const colsData = await colsRes.json();
-        const tasksData = await tasksRes.json();
-        
-        //Fetch Goals:
-        const goalsRes = await fetch('http://localhost:5000/api/goals');
-        const goalsData = await goalsRes.json();
-        setGoalsList(Array.isArray(goalsData) ? goalsData : []);
+  const fetchData = async () => {
+    try {
+      const [colsData, tasksData, goalsData] = await Promise.all([
+        apiFetch(`/api/columns/${boardId}`),
+        apiFetch(`/api/tasks/board/${boardId}`),
+        apiFetch('/api/goals'),
+      ]);
 
-        setTasks(Array.isArray(tasksData) ? tasksData : []);
-        setColumns(Array.isArray(colsData) ? colsData : []); 
-
-      } catch (error) {
-        console.error("Gagal load data", error);
-        alert("ERROR BACKEND: " + error.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
-  }, [boardId]);
+      setGoalsList(Array.isArray(goalsData) ? goalsData : []);
+      setTasks(Array.isArray(tasksData) ? tasksData : []);
+      setColumns(Array.isArray(colsData) ? colsData : []);
+    } catch (error) {
+      console.error('Gagal load data', error);
+      setToast({ message: error.message || 'Gagal load data', type: 'error' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  fetchData();
+}, [boardId]);
 
   // 2. Fungsi Tambah Tugas (Sementara pakai prompt biar cepat)
   const handleSaveNewTask = async (e, columnId) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
+  e.preventDefault();
+  if (!newTaskTitle.trim()) return;
 
-    try {
-      const response = await fetch('http://localhost:5000/api/tasks', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ column_id: columnId, title: newTaskTitle, priority: 'Medium', goal_id: null })
-      });
-      const result = await response.json();
-      
-      if (response.ok) {
-        setTasks([...tasks, result.data]); // Update UI
-        setNewTaskTitle("");
-        setAddingTaskColumnId(null);
-        setToast({message: "Tugas berhasil ditambahkan", type: "success"});
-      }
-    } catch (error) {
-      setToast({message: "Gagal menambah tugas.",type:"error"});
-    }
-  };
+  try {
+    const result = await apiFetch('/api/tasks', {
+      method: 'POST',
+      body: JSON.stringify({
+        column_id: columnId,
+        title: newTaskTitle,
+        priority: 'Medium',
+        goal_id: null,
+      }),
+    });
+
+    setTasks([...tasks, result.data]);
+    setNewTaskTitle('');
+    setAddingTaskColumnId(null);
+    setToast({ message: 'Tugas berhasil ditambahkan', type: 'success' });
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal menambah tugas', type: 'error' });
+  }
+};
+
   //fungsi hapus tugas
   const confirmDeleteTask = async () => {
-    if (!taskToDelete)return; //mencegah klik tembus ke card
-     
+  if (!taskToDelete) return;
 
-    try{
-      const response = await fetch(`http://localhost:5000/api/tasks/${taskToDelete}`,{
-        method: 'DELETE'
-      });
-      
-      
-      if (response.ok){
-        //menghapus dari state react agar langsung hilang dari layar
-        setTasks(tasks.filter( t => t.id !== taskToDelete));
-        setToast({message: "Tugas berhasil dihapus!",type: "success"})
-      } else {
-        setToast({ message: "Server menolak permintaan hapus.", type: "error" });
-      }
-    } catch (error) {
-      console.error("Fetch Error:", error);
-      setToast({ message: "Gagal menghapus tugas.", type: "error" });
-    } finally {
-      setTaskToDelete(null); 
-    }
+  try {
+    await apiFetch(`/api/tasks/${taskToDelete}`, { method: 'DELETE' });
+    setTasks(tasks.filter((t) => t.id !== taskToDelete));
+    setToast({ message: 'Tugas berhasil dihapus', type: 'success' });
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal menghapus tugas', type: 'error' });
+  } finally {
+    setTaskToDelete(null);
   }
+};
 
   // fungsi buka modal saat kartu di klik
   const handleOpenModal = (task) => {
@@ -111,29 +96,24 @@ export default function BoardPage() {
   
   //fungsi simpan perubahan dari modal
   const handleSaveTask = async () => {
-    try{
-      const response = await fetch(`http://localhost:5000/api/tasks/${selectedTask.id}`,
-      {
-        method: 'PUT',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({
-          title: editTitle,
-          description: editDesc,
-          priority: editPriority,
-          goal_id: editGoalId || null
-        })
-      });
-      const result = await response.json();
+  try {
+    const result = await apiFetch(`/api/tasks/${selectedTask.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        title: editTitle,
+        description: editDesc,
+        priority: editPriority,
+        goal_id: editGoalId || null,
+      }),
+    });
 
-      if (response.ok){
-        //update state tasks agar ui langsung berubah tanpa refresh
-        setTasks(tasks.map(t => t.id === selectedTask.id ? result.data : t));
-        setSelectedTask(null); //buat nutup modal
-      }
-    } catch (error){
-      alert("Gagal menyimpan perubahan");
-    }
-  };
+    setTasks(tasks.map((t) => (t.id === selectedTask.id ? result.data : t)));
+    setSelectedTask(null);
+    setToast({ message: 'Perubahan disimpan', type: 'success' });
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal menyimpan perubahan', type: 'error' });
+  }
+};
 
 
   if (isLoading) return <div className="p-10 font-bold">Memuat Board...</div>;

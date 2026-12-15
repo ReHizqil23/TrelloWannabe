@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-
+import { apiFetch } from '../lib/api';
+import Toast from '../components/Toast';
 
 const noteColors = ['bg-yellow-200', 'bg-pink-200', 'bg-blue-200', 'bg-green-200', 'bg-purple-200'];
 const noteRotations = ['-rotate-2', 'rotate-2', '-rotate-1', 'rotate-1', 'rotate-3'];
@@ -8,19 +9,23 @@ export default function WhiteboardsPage() {
   const [notes, setNotes] = useState([]);
   const [newNote, setNewNote] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [toast, setToast] = useState(null);
 
   // 1. Ambil data dari API
   useEffect(() => {
-    fetch('http://localhost:5000/api/whiteboards')
-      .then(res => res.json())
-      .then(data => {
-        setNotes(data);
+    const fetchNotes = async () => {
+      setIsLoading(true);
+      try{
+        const data = await apiFetch('/api/whiteboards');
+        setNotes(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error ('Gagal ambil data whiteboard: ', err);
+        setNotes([]);
+      } finally {
         setIsLoading(false);
-      })
-      .catch(err => {
-        console.error("Gagal ambil data whiteboard:", err);
-        setIsLoading(false);
-      });
+      }
+    };
+    fetchNotes();
   }, []);
 
   // 2. Fungsi Tambah Note
@@ -39,22 +44,17 @@ export default function WhiteboardsPage() {
     };
 
     try {
-      const response = await fetch('http://localhost:5000/api/whiteboards', {
+        const result = await apiFetch('/api/whiteboards', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(noteBaru)
+        body: JSON.stringify(noteBaru),
       });
-      
-      const result = await response.json();
-      
-      if (response.ok) {
-        // Tambahkan data dari server ke state React
-        setNotes([...notes, result]);
-        setNewNote(""); // Reset form
-      }
+
+    // backend whiteboards POST mengembalikan row langsung (result.rows[0])
+      setNotes([...notes, result]);
+      setNewNote('');
     } catch (error) {
       console.error("Gagal menambah note:", error);
-      alert("Gagal menambah catatan. Pastikan server menyala.");
+      setToast({ message: error.message || 'Gagal menambah catatan', type: 'error' });
     }
   };
 
@@ -114,6 +114,13 @@ export default function WhiteboardsPage() {
             </div>
           )}
         </div>
+      )}
+      {toast && (
+        <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast(null)}
+        />
       )}
     </div>
   );

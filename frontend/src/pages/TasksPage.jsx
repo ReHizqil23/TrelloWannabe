@@ -1,6 +1,9 @@
 import { useState, useEffect, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
+import Toast from '../components/Toast';
+
 
 export default function TasksPage() {
   const { user } = useContext(AuthContext); // Ambil data user yang login
@@ -8,17 +11,17 @@ export default function TasksPage() {
   const [newBoardName, setNewBoardName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [toast, setToast] = useState(null);
 
   // 1. GET boad from API
   const fetchBoards = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('http://localhost:5000/api/boards');
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Gagal mengambil board");
+      const data = await apiFetch('/api/boards');
       setBoards(data);
     } catch (err) {
       setError(err.message);
+      setToast({ message: 'Gagal mengambil data dari api', type: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -32,24 +35,19 @@ export default function TasksPage() {
   const handleAddBoard = async (e) => {
     e.preventDefault();
     if (newBoardName.trim() === "") return;
-
+    const payload = {
+      name: newBoardName,
+      owner_id: user.id,
+    };
     try {
-      const response = await fetch('http://localhost:5000/api/boards', {
+      const result = await apiFetch('/api/boards', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          name: newBoardName, 
-          owner_id: user.id 
-        })
-      });
-      const result = await response.json();
-      
-      if (!response.ok) throw new Error(result.message);
-      
+        body: JSON.stringify(payload)
+      })
       setBoards([...boards, result.data]);
       setNewBoardName("");
     } catch (err) {
-      alert(err.message);
+      setToast({ message: err.message, type: 'error' });
     }
   };
 
@@ -102,6 +100,13 @@ export default function TasksPage() {
           </div>
         )}
       </div>
+        {toast && (
+          <Toast
+        message={toast.message}
+        type={toast.type}
+        onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 }

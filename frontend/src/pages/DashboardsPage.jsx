@@ -63,6 +63,14 @@ export default function DashboardsPage() {
         </div>
 
       </div>
+      {/* TOAST NOTIFICATION */}
+            {toast && (
+              <Toast 
+                message={toast.message} 
+                type={toast.type} 
+                onClose={() => setToast(null)} 
+              />
+            )}
     </div>
   );
 }

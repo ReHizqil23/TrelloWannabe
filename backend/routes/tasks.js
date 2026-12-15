@@ -3,6 +3,21 @@ import pool from '../db.js';
 
 const router = express.Router();
 
+router.get('/', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT tasks.*, columns.name AS column_name
+       FROM tasks
+       JOIN columns ON tasks.column_id = columns.id
+       ORDER BY tasks.id ASC`
+    );
+    res.status(200).json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Gagal mengambil data task' });
+  }
+});
+
 //Get semua task berdasarkan board_id lewat tabel columns
 router.get('/board/:boardId', async (req, res) => {
   try {

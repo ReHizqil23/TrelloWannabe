@@ -1,6 +1,7 @@
 import {useState, useContext} from 'react';
 import {useNavigate, Link} from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
+import { apiFetch } from '../lib/api';
 
 export default function LoginPage(){
   const [email, setEmail] = useState("");
@@ -12,36 +13,24 @@ export default function LoginPage(){
   const {login} = useContext(AuthContext);
 
   const handleLogin = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-    
-    try {
-      const response = await fetch('http://localhost:5000/api/auth/login',
-      {
-        method:'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({email, password})
-      });
+  e.preventDefault();
+  setIsLoading(true);
+  setError(null);
 
-      const data = await response.json();
+  try {
+    const data = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
 
-      if (!response.ok){
-        throw new Error(data.message || "Email atau password salah");
-      }
-
-      //simpan token dan user ke context
-      login (data.user, data.token);
-
-      //Arahkan ke page tasks
-      navigate('/tasks');
-    } catch (err){
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+    login(data.user, data.token);
+    navigate('/tasks');
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setIsLoading(false);
+  }
+};
   return (
     <div className="min-h-screen flex">
       {/* Kiri: Branding / Ilustrasi */}

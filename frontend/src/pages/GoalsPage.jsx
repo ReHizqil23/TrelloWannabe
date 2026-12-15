@@ -1,25 +1,23 @@
 import { useState, useEffect } from 'react';
+import Toast from '../components/Toast';
+import { apiFetch } from '../lib/api';
 
 export default function GoalsPage() {
   const [goals, setGoals] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
-  
+  const [toast, setToast] = useState(null);
   const [newTitle, setNewTitle] = useState("");
   const [newDue, setNewDue] = useState("");
 
   // Ambil data dari API
-  const fetchGoals = async () => {
+   const fetchGoals = async () => {
     try {
-      const response = await fetch('http://localhost:5000/api/goals');
-      const data = await response.json();
-
-      if (!response.ok) {
-      throw new Error(data.message || "Gagal mengambil data");
-      }
+      const data = await apiFetch('/api/goals');
       setGoals(Array.isArray(data) ? data : []);
     } catch (error) {
-      console.error("Error fetch goals", error);
+      console.error('Error fetch goals:', error);
       setGoals([]);
+      setToast({ message: error.message || 'Gagal mengambil data goals', type: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -29,26 +27,21 @@ export default function GoalsPage() {
     fetchGoals();
   }, []);
 
-  // Tambah Goal baru
   const handleAddGoal = async (e) => {
     e.preventDefault();
-    if (newTitle.trim() === "") return;
+    if (newTitle.trim() === '') return;
 
     try {
-      const response = await fetch('http://localhost:5000/api/goals', {
+      await apiFetch('/api/goals', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newTitle, due: newDue })
+        body: JSON.stringify({ title: newTitle, due: newDue }),
       });
-      const result = await response.json();
-      
-      if (response.ok) {
-        setNewTitle("");
-        setNewDue("");
-        fetchGoals();
-      }
+      setNewTitle('');
+      setNewDue('');
+      setToast({ message: 'Goal berhasil ditambahkan', type: 'success' });
+      fetchGoals();
     } catch (error) {
-      console.error(error);
+      setToast({ message: error.message || 'Gagal menambah goal', type: 'error' });
     }
   };
 
@@ -119,6 +112,15 @@ export default function GoalsPage() {
           )}
         </div>
       )}
+
+      {/* TOAST NOTIFICATION */}
+            {toast && (
+              <Toast 
+                message={toast.message} 
+                type={toast.type} 
+                onClose={() => setToast(null)} 
+              />
+            )}
     </div>
   );
 }

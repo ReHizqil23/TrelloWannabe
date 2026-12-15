@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import Toast from '../components/Toast';
+import { apiFetch } from '../lib/api';
+import ConfirmModal from '../components/ConfirmModal';
 
 export default function DocsPage() {
   const { folderName } = useParams();
@@ -7,100 +10,97 @@ export default function DocsPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newFolder, setNewFolder] = useState(folderName || "Uncategorized");
   const [isLoading, setIsLoading] = useState(true);
+  const [toast, setToast] = useState(null);
+
 
   // State untuk Editor Modal
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [docToDelete, setDocToDelete] = useState(null);
 
-  const fetchDocs = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch('http://localhost:5000/api/docs');
-      const data = await response.json();
-      setDocs(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    const fetchDocs = async () => {
+  setIsLoading(true);
+  try {
+    const data = await apiFetch('/api/docs');
+    setDocs(Array.isArray(data) ? data : []);
+  } catch (error) {
+    console.error(error);
+    setToast({ message: error.message || 'Gagal mengambil data docs', type: 'error' });
+  } finally {
+    setIsLoading(false);
+  }
+};
 
-  useEffect(() => {
-    fetchDocs();
-  }, []);
+useEffect(() => {
+  fetchDocs();
+}, []);
 
-  const handleAddDoc = async (e) => {
-    e.preventDefault();
-    if (newTitle.trim() === "") return;
+const handleAddDoc = async (e) => {
+  e.preventDefault();
+  if (newTitle.trim() === '') return;
 
-    try {
-      const response = await fetch('http://localhost:5000/api/docs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newTitle, folder: newFolder })
-      });
-      const result = await response.json();
-      
-      if (response.ok) {
-        setDocs([result.data, ...docs]);
-        setNewTitle("");
-        handleOpenDoc(result.data.id);
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  try {
+    const result = await apiFetch('/api/docs', {
+      method: 'POST',
+      body: JSON.stringify({ title: newTitle, folder: newFolder }),
+    });
+    setDocs([result.data, ...docs]);
+    setNewTitle('');
+    setToast({ message: 'Dokumen dibuat', type: 'success' });
+    handleOpenDoc(result.data.id);
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal membuat dokumen', type: 'error' });
+  }
+};
 
-  const handleDeleteDoc = async (e, id) => {
-    e.stopPropagation(); 
-    if (!window.confirm("Yakin hapus dokumen ini?")) return;
-    try {
-      await fetch(`http://localhost:5000/api/docs/${id}`, { method: 'DELETE' });
-      setDocs(docs.filter(d => d.id !== id));
-    } catch (error) {
-      console.error(error);
-    }
-  };
+const handleDeleteDoc = (e, id) => {
+  e.stopPropagation();
+  setDocToDelete(id);
+};
 
-  // Fungsi Buka Dokumen
-  const handleOpenDoc = async (id) => {
-    try {
-      const response = await fetch(`http://localhost:5000/api/docs/${id}`);
-      const data = await response.json();
-      if (response.ok) {
-        setSelectedDoc(data);
-        setEditTitle(data.title);
-        setEditContent(data.content || "");
-      }
-    } catch (error) {
-      console.error("Gagal membuka dokumen", error);
-    }
-  };
+const confirmDeleteDoc = async () => {
+  if (!docToDelete) return;
+  try {
+    await apiFetch(`/api/docs/${docToDelete}`, { method: 'DELETE' });
+    setDocs(docs.filter((d) => d.id !== docToDelete));
+    setToast({ message: 'Dokumen dihapus', type: 'success' });
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal menghapus dokumen', type: 'error' });
+  } finally {
+    setDocToDelete(null);
+  }
+};
 
-  // Fungsi Simpan Dokumen
-  const handleSaveDoc = async () => {
-    if (!selectedDoc) return;
-    setIsSaving(true);
-    try {
-      const response = await fetch(`http://localhost:5000/api/docs/${selectedDoc.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: editTitle, content: editContent })
-      });
-      
-      if (response.ok) {
-        // untuk Update list di back ground
-        setDocs(docs.map(d => d.id === selectedDoc.id ? { ...d, title: editTitle } : d));
-        setSelectedDoc(null); //buat nutup modal
-      }
-    } catch (error) {
-      alert("Gagal menyimpan dokumen");
-    } finally {
-      setIsSaving(false);
-    }
-  };
+const handleOpenDoc = async (id) => {
+  try {
+    const data = await apiFetch(`/api/docs/${id}`);
+    setSelectedDoc(data);
+    setEditTitle(data.title);
+    setEditContent(data.content || '');
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal membuka dokumen', type: 'error' });
+  }
+};
+
+const handleSaveDoc = async () => {
+  if (!selectedDoc) return;
+  setIsSaving(true);
+  try {
+    await apiFetch(`/api/docs/${selectedDoc.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ title: editTitle, content: editContent }),
+    });
+    setDocs(docs.map((d) => (d.id === selectedDoc.id ? { ...d, title: editTitle } : d)));
+    setToast({ message: 'Dokumen disimpan', type: 'success' });
+    setSelectedDoc(null);
+  } catch (error) {
+    setToast({ message: error.message || 'Gagal menyimpan dokumen', type: 'error' });
+  } finally {
+    setIsSaving(false);
+  }
+};
 
   const filteredDocs = folderName 
     ? docs.filter(doc => doc.folder.toLowerCase() === folderName.toLowerCase())
@@ -223,6 +223,22 @@ export default function DocsPage() {
           </div>
         </div>
       )}
-    </div>
+      {/* TOAST NOTIFICATION */}
+            {toast && (
+              <Toast 
+                message={toast.message} 
+                type={toast.type} 
+                onClose={() => setToast(null)} 
+              />
+            )}
+               
+              <ConfirmModal
+                isOpen={docToDelete !== null}
+                title="Hapus Dokumen"
+                message="Yakin ingin menghapus dokumen ini?"
+                onConfirm={confirmDeleteDoc}
+                onCancel={() => setDocToDelete(null)}
+                /> 
+              </div>
   );
 }

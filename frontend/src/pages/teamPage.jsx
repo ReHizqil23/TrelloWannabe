@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import Toast from '../components/Toast'; 
+import { apiFetch } from '../lib/api';
 
 export default function TeamPage() {
   const [members, setMembers] = useState([]);
@@ -26,9 +27,7 @@ export default function TeamPage() {
       setError(null);
       
       try {
-        const response = await fetch('http://localhost:5000/api/team');
-        if (!response.ok) throw new Error("Gagal mengambil data tim");
-        const data = await response.json();
+        const data = await apiFetch('/api/team')
         console.log("Data tim yang diterima React:", data);
         setMembers(data);
       } catch (err) {

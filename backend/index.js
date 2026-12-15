@@ -3,9 +3,9 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import './db.js';
 
-
 dotenv.config();
 
+import {verifyToken} from './middleware/auth.js';
 import docsRouter from './routes/docs.js';
 import tasksRouter from './routes/tasks.js';
 import authRouter from './routes/auth.js';
@@ -21,14 +21,15 @@ const PORT = 5000;
 app.use(cors());
 app.use(express.json());
 
-app.use('/api/team', teamRouter);
-app.use('/api/tasks', tasksRouter);
-app.use('/api/docs', docsRouter);
 app.use('/api/auth', authRouter);
-app.use('/api/boards', boardsRouter);
-app.use('/api/columns', columnsRouter);
-app.use('/api/goals',goalsRouter);
-app.use('/api/whiteboards', whiteboardsRouter);
+
+app.use('/api/team', verifyToken, teamRouter);
+app.use('/api/tasks', verifyToken, tasksRouter);
+app.use('/api/docs', verifyToken, docsRouter);
+app.use('/api/boards', verifyToken, boardsRouter);
+app.use('/api/columns', verifyToken, columnsRouter);
+app.use('/api/goals', verifyToken, goalsRouter);
+app.use('/api/whiteboards', verifyToken, whiteboardsRouter);
 
 app.get('/', (req, res) => {
     res.send('Trellow Wannabe up and running')
