@@ -1,110 +1,111 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import Toast from '../components/Toast';
-import { apiFetch } from '../lib/api';
 import ConfirmModal from '../components/ConfirmModal';
+import { apiFetch } from '../lib/api';
+import { useFetch } from '../hooks/useFetch';
+import { useAction } from '../hooks/useAction';
 
 export default function DocsPage() {
   const { folderName } = useParams();
-  const [docs, setDocs] = useState([]);
-  const [newTitle, setNewTitle] = useState("");
-  const [newFolder, setNewFolder] = useState(folderName || "Uncategorized");
-  const [isLoading, setIsLoading] = useState(true);
+
+  // GET /api/docs
+  const {
+    data: docs = [],
+    setData: setDocs,
+    isLoading,
+    error,
+  } = useFetch('/api/docs');
+
+  const [newTitle, setNewTitle] = useState('');
+  const [newFolder, setNewFolder] = useState(folderName || 'Uncategorized');
   const [toast, setToast] = useState(null);
 
-
-  // State untuk Editor Modal
+  // state editor modal
   const [selectedDoc, setSelectedDoc] = useState(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editContent, setEditContent] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
   const [docToDelete, setDocToDelete] = useState(null);
 
-    const fetchDocs = async () => {
-  setIsLoading(true);
-  try {
-    const data = await apiFetch('/api/docs');
-    setDocs(Array.isArray(data) ? data : []);
-  } catch (error) {
-    console.error(error);
-    setToast({ message: error.message || 'Gagal mengambil data docs', type: 'error' });
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-useEffect(() => {
-  fetchDocs();
-}, []);
-
-const handleAddDoc = async (e) => {
-  e.preventDefault();
-  if (newTitle.trim() === '') return;
-
-  try {
-    const result = await apiFetch('/api/docs', {
-      method: 'POST',
-      body: JSON.stringify({ title: newTitle, folder: newFolder }),
-    });
-    setDocs([result.data, ...docs]);
-    setNewTitle('');
-    setToast({ message: 'Dokumen dibuat', type: 'success' });
-    handleOpenDoc(result.data.id);
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal membuat dokumen', type: 'error' });
-  }
-};
-
-const handleDeleteDoc = (e, id) => {
-  e.stopPropagation();
-  setDocToDelete(id);
-};
-
-const confirmDeleteDoc = async () => {
-  if (!docToDelete) return;
-  try {
-    await apiFetch(`/api/docs/${docToDelete}`, { method: 'DELETE' });
-    setDocs(docs.filter((d) => d.id !== docToDelete));
-    setToast({ message: 'Dokumen dihapus', type: 'success' });
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal menghapus dokumen', type: 'error' });
-  } finally {
-    setDocToDelete(null);
-  }
-};
-
-const handleOpenDoc = async (id) => {
-  try {
-    const data = await apiFetch(`/api/docs/${id}`);
-    setSelectedDoc(data);
-    setEditTitle(data.title);
-    setEditContent(data.content || '');
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal membuka dokumen', type: 'error' });
-  }
-};
-
-const handleSaveDoc = async () => {
-  if (!selectedDoc) return;
-  setIsSaving(true);
-  try {
-    await apiFetch(`/api/docs/${selectedDoc.id}`, {
+  // useAction untuk simpan dokumen (menggantikan isSaving manual)
+  const { run: saveDocAction, isLoading: isSaving } = useAction((id, payload) =>
+    apiFetch(`/api/docs/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ title: editTitle, content: editContent }),
-    });
-    setDocs(docs.map((d) => (d.id === selectedDoc.id ? { ...d, title: editTitle } : d)));
-    setToast({ message: 'Dokumen disimpan', type: 'success' });
-    setSelectedDoc(null);
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal menyimpan dokumen', type: 'error' });
-  } finally {
-    setIsSaving(false);
-  }
-};
+      body: JSON.stringify(payload),
+    })
+  );
 
-  const filteredDocs = folderName 
-    ? docs.filter(doc => doc.folder.toLowerCase() === folderName.toLowerCase())
+  // error dari useFetch -> toast
+  useEffect(() => {
+    if (error) setToast({ message: error, type: 'error' });
+  }, [error]);
+
+  const handleAddDoc = async (e) => {
+    e.preventDefault();
+    if (newTitle.trim() === '') return;
+    try {
+      const result = await apiFetch('/api/docs', {
+        method: 'POST',
+        body: JSON.stringify({ title: newTitle, folder: newFolder }),
+      });
+      setDocs([result.data, ...docs]);
+      setNewTitle('');
+      setToast({ message: 'Dokumen dibuat', type: 'success' });
+      handleOpenDoc(result.data.id);
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal membuat dokumen', type: 'error' });
+    }
+  };
+
+  const handleDeleteDoc = (e, id) => {
+    e.stopPropagation();
+    setDocToDelete(id);
+  };
+
+  const confirmDeleteDoc = async () => {
+    if (!docToDelete) return;
+    try {
+      await apiFetch(`/api/docs/${docToDelete}`, { method: 'DELETE' });
+      setDocs(docs.filter((d) => d.id !== docToDelete));
+      setToast({ message: 'Dokumen dihapus', type: 'success' });
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menghapus dokumen', type: 'error' });
+    } finally {
+      setDocToDelete(null);
+    }
+  };
+
+  const handleOpenDoc = async (id) => {
+    try {
+      const data = await apiFetch(`/api/docs/${id}`);
+      setSelectedDoc(data);
+      setEditTitle(data.title);
+      setEditContent(data.content || '');
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal membuka dokumen', type: 'error' });
+    }
+  };
+
+  const handleSaveDoc = async () => {
+    if (!selectedDoc) return;
+    try {
+      await saveDocAction(selectedDoc.id, {
+        title: editTitle,
+        content: editContent,
+      });
+      setDocs(docs.map((d) => (d.id === selectedDoc.id ? { ...d, title: editTitle } : d)));
+      setToast({ message: 'Dokumen disimpan', type: 'success' });
+      setSelectedDoc(null);
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menyimpan dokumen', type: 'error' });
+    }
+  };
+
+  const filteredDocs = folderName
+    ? docs.filter((doc) => doc.folder.toLowerCase() === folderName.toLowerCase())
     : docs;
+
+  // return ... (tidak berubah)
 
   return (
     <div className="p-8 w-full h-full overflow-y-auto bg-[#f8f9fc] relative">

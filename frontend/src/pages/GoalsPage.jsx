@@ -1,31 +1,23 @@
 import { useState, useEffect } from 'react';
 import Toast from '../components/Toast';
 import { apiFetch } from '../lib/api';
+import { useFetch } from '../hooks/useFetch';
 
 export default function GoalsPage() {
-  const [goals, setGoals] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [toast, setToast] = useState(null);
-  const [newTitle, setNewTitle] = useState("");
-  const [newDue, setNewDue] = useState("");
+  const {
+    data: goals = [],
+    isLoading,
+    error,
+    refetch,
+  } = useFetch('/api/goals');
 
-  // Ambil data dari API
-   const fetchGoals = async () => {
-    try {
-      const data = await apiFetch('/api/goals');
-      setGoals(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Error fetch goals:', error);
-      setGoals([]);
-      setToast({ message: error.message || 'Gagal mengambil data goals', type: 'error' });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [toast, setToast] = useState(null);
+  const [newTitle, setNewTitle] = useState('');
+  const [newDue, setNewDue] = useState('');
 
   useEffect(() => {
-    fetchGoals();
-  }, []);
+    if (error) setToast({ message: error, type: 'error' });
+  }, [error]);
 
   const handleAddGoal = async (e) => {
     e.preventDefault();
@@ -39,9 +31,9 @@ export default function GoalsPage() {
       setNewTitle('');
       setNewDue('');
       setToast({ message: 'Goal berhasil ditambahkan', type: 'success' });
-      fetchGoals();
-    } catch (error) {
-      setToast({ message: error.message || 'Gagal menambah goal', type: 'error' });
+      refetch(); // progress & total_tasks dihitung ulang backend
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menambah goal', type: 'error' });
     }
   };
 

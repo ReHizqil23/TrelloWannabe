@@ -1,60 +1,48 @@
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import Toast from '../components/Toast';
+import { useFetch } from '../hooks/useFetch';
 
 const noteColors = ['bg-yellow-200', 'bg-pink-200', 'bg-blue-200', 'bg-green-200', 'bg-purple-200'];
 const noteRotations = ['-rotate-2', 'rotate-2', '-rotate-1', 'rotate-1', 'rotate-3'];
 
 export default function WhiteboardsPage() {
-  const [notes, setNotes] = useState([]);
-  const [newNote, setNewNote] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const {
+    data: notes = [],
+    setData: setNotes,
+    isLoading,
+    error,
+  } = useFetch('/api/whiteboards');
+
+  const [newNote, setNewNote] = useState('');
   const [toast, setToast] = useState(null);
 
-  // 1. Ambil data dari API
   useEffect(() => {
-    const fetchNotes = async () => {
-      setIsLoading(true);
-      try{
-        const data = await apiFetch('/api/whiteboards');
-        setNotes(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error ('Gagal ambil data whiteboard: ', err);
-        setNotes([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchNotes();
-  }, []);
+    if (error) setToast({ message: error, type: 'error' });
+  }, [error]);
 
-  // 2. Fungsi Tambah Note
   const handleAddNote = async (e) => {
     e.preventDefault();
-    if (newNote.trim() === "") return;
+    if (newNote.trim() === '') return;
 
-    // Ambil warna & rotasi secara acak
     const randomColor = noteColors[Math.floor(Math.random() * noteColors.length)];
     const randomRotate = noteRotations[Math.floor(Math.random() * noteRotations.length)];
 
     const noteBaru = {
       text: newNote,
       color: randomColor,
-      rotate: randomRotate
+      rotate: randomRotate,
     };
 
     try {
-        const result = await apiFetch('/api/whiteboards', {
+      const result = await apiFetch('/api/whiteboards', {
         method: 'POST',
         body: JSON.stringify(noteBaru),
       });
-
-    // backend whiteboards POST mengembalikan row langsung (result.rows[0])
       setNotes([...notes, result]);
       setNewNote('');
-    } catch (error) {
-      console.error("Gagal menambah note:", error);
-      setToast({ message: error.message || 'Gagal menambah catatan', type: 'error' });
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menambah catatan', type: 'error' });
     }
   };
 

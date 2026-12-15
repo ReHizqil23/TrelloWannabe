@@ -2,118 +2,98 @@ import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import ConfirmModal from '../components/ConfirmModal';
 import Toast from '../components/Toast';
+import { apiFetch } from '../lib/api';
+import { useBoard } from '../hooks/useBoard';
 
 export default function BoardPage() {
   const { boardId } = useParams();
-  const [columns, setColumns] = useState([]);
-  const [tasks, setTasks] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
 
-  //state untuk modal
+  const {
+    columns,
+    tasks,
+    goals: goalsList, // alias agar JSX `goalsList.map` tetap sama
+    isLoading,
+    error,
+    setTasks,
+  } = useBoard(boardId);
+
+  // state lokal modal & toast
   const [selectedTask, setSelectedTask] = useState(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editDesc, setEditDesc] = useState("");
-  const [editPriority, setEditPriority] = useState();
+  const [editTitle, setEditTitle] = useState('');
+  const [editDesc, setEditDesc] = useState('');
+  const [editPriority, setEditPriority] = useState('Medium');
   const [toast, setToast] = useState(null);
   const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [taskToDelete, setTaskToDelete] = useState(null)
-  //nampung daftar goals
-  const [goalsList, setGoalsList] = useState([]);
-  const [editGoalId, setEditGoalId] = useState("");
-  
-  // 1. Ambil data kolom & tugas dari API
-  useEffect(() => {
-  const fetchData = async () => {
-    try {
-      const [colsData, tasksData, goalsData] = await Promise.all([
-        apiFetch(`/api/columns/${boardId}`),
-        apiFetch(`/api/tasks/board/${boardId}`),
-        apiFetch('/api/goals'),
-      ]);
+  const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [taskToDelete, setTaskToDelete] = useState(null);
+  const [editGoalId, setEditGoalId] = useState('');
 
-      setGoalsList(Array.isArray(goalsData) ? goalsData : []);
-      setTasks(Array.isArray(tasksData) ? tasksData : []);
-      setColumns(Array.isArray(colsData) ? colsData : []);
-    } catch (error) {
-      console.error('Gagal load data', error);
-      setToast({ message: error.message || 'Gagal load data', type: 'error' });
-    } finally {
-      setIsLoading(false);
+  useEffect(() => {
+    if (error) setToast({ message: error, type: 'error' });
+  }, [error]);
+
+  const handleSaveNewTask = async (e, columnId) => {
+    e.preventDefault();
+    if (!newTaskTitle.trim()) return;
+
+    try {
+      const result = await apiFetch('/api/tasks', {
+        method: 'POST',
+        body: JSON.stringify({
+          column_id: columnId,
+          title: newTaskTitle,
+          priority: 'Medium',
+          goal_id: null,
+        }),
+      });
+      setTasks([...tasks, result.data]);
+      setNewTaskTitle('');
+      setAddingTaskColumnId(null);
+      setToast({ message: 'Tugas berhasil ditambahkan', type: 'success' });
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menambah tugas', type: 'error' });
     }
   };
-  fetchData();
-}, [boardId]);
 
-  // 2. Fungsi Tambah Tugas (Sementara pakai prompt biar cepat)
-  const handleSaveNewTask = async (e, columnId) => {
-  e.preventDefault();
-  if (!newTaskTitle.trim()) return;
-
-  try {
-    const result = await apiFetch('/api/tasks', {
-      method: 'POST',
-      body: JSON.stringify({
-        column_id: columnId,
-        title: newTaskTitle,
-        priority: 'Medium',
-        goal_id: null,
-      }),
-    });
-
-    setTasks([...tasks, result.data]);
-    setNewTaskTitle('');
-    setAddingTaskColumnId(null);
-    setToast({ message: 'Tugas berhasil ditambahkan', type: 'success' });
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal menambah tugas', type: 'error' });
-  }
-};
-
-  //fungsi hapus tugas
   const confirmDeleteTask = async () => {
-  if (!taskToDelete) return;
+    if (!taskToDelete) return;
+    try {
+      await apiFetch(`/api/tasks/${taskToDelete}`, { method: 'DELETE' });
+      setTasks(tasks.filter((t) => t.id !== taskToDelete));
+      setToast({ message: 'Tugas berhasil dihapus', type: 'success' });
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menghapus tugas', type: 'error' });
+    } finally {
+      setTaskToDelete(null);
+    }
+  };
 
-  try {
-    await apiFetch(`/api/tasks/${taskToDelete}`, { method: 'DELETE' });
-    setTasks(tasks.filter((t) => t.id !== taskToDelete));
-    setToast({ message: 'Tugas berhasil dihapus', type: 'success' });
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal menghapus tugas', type: 'error' });
-  } finally {
-    setTaskToDelete(null);
-  }
-};
-
-  // fungsi buka modal saat kartu di klik
   const handleOpenModal = (task) => {
     setSelectedTask(task);
     setEditTitle(task.title);
-    setEditDesc(task.description || "");
-    setEditPriority(task.priority || "Medium")
-    setEditGoalId(task.goal_id || "");
+    setEditDesc(task.description || '');
+    setEditPriority(task.priority || 'Medium');
+    setEditGoalId(task.goal_id || '');
   };
-  
-  //fungsi simpan perubahan dari modal
-  const handleSaveTask = async () => {
-  try {
-    const result = await apiFetch(`/api/tasks/${selectedTask.id}`, {
-      method: 'PUT',
-      body: JSON.stringify({
-        title: editTitle,
-        description: editDesc,
-        priority: editPriority,
-        goal_id: editGoalId || null,
-      }),
-    });
 
-    setTasks(tasks.map((t) => (t.id === selectedTask.id ? result.data : t)));
-    setSelectedTask(null);
-    setToast({ message: 'Perubahan disimpan', type: 'success' });
-  } catch (error) {
-    setToast({ message: error.message || 'Gagal menyimpan perubahan', type: 'error' });
-  }
-};
+  const handleSaveTask = async () => {
+    try {
+      const result = await apiFetch(`/api/tasks/${selectedTask.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: editTitle,
+          description: editDesc,
+          priority: editPriority,
+          goal_id: editGoalId || null,
+        }),
+      });
+      setTasks(tasks.map((t) => (t.id === selectedTask.id ? result.data : t)));
+      setSelectedTask(null);
+      setToast({ message: 'Perubahan disimpan', type: 'success' });
+    } catch (err) {
+      setToast({ message: err.message || 'Gagal menyimpan perubahan', type: 'error' });
+    }
+  };
 
 
   if (isLoading) return <div className="p-10 font-bold">Memuat Board...</div>;

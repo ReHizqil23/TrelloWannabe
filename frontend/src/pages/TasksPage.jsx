@@ -1,55 +1,48 @@
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
-import { apiFetch } from '../lib/api';
 import Toast from '../components/Toast';
-
+import { apiFetch } from '../lib/api';
+import { useAuth } from '../hooks/useAuth';
+import { useFetch } from '../hooks/useFetch';
 
 export default function TasksPage() {
-  const { user } = useContext(AuthContext); // Ambil data user yang login
-  const [boards, setBoards] = useState([]);
-  const [newBoardName, setNewBoardName] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { user } = useAuth();
+
+  const {
+    data: boards = [],
+    setData: setBoards,
+    isLoading,
+    error,
+  } = useFetch('/api/boards');
+
+  const [newBoardName, setNewBoardName] = useState('');
   const [toast, setToast] = useState(null);
 
-  // 1. GET boad from API
-  const fetchBoards = async () => {
-    setIsLoading(true);
-    try {
-      const data = await apiFetch('/api/boards');
-      setBoards(data);
-    } catch (err) {
-      setError(err.message);
-      setToast({ message: 'Gagal mengambil data dari api', type: 'error' });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchBoards();
-  }, []);
+    if (error) setToast({ message: error, type: 'error' });
+  }, [error]);
 
-  // 2. logic add new board
   const handleAddBoard = async (e) => {
     e.preventDefault();
-    if (newBoardName.trim() === "") return;
+    if (newBoardName.trim() === '') return;
+
     const payload = {
       name: newBoardName,
       owner_id: user.id,
     };
+
     try {
       const result = await apiFetch('/api/boards', {
         method: 'POST',
-        body: JSON.stringify(payload)
-      })
+        body: JSON.stringify(payload),
+      });
       setBoards([...boards, result.data]);
-      setNewBoardName("");
+      setNewBoardName('');
     } catch (err) {
       setToast({ message: err.message, type: 'error' });
     }
   };
+
 
   return (
     <div className="p-8 w-full">

@@ -1,12 +1,13 @@
-import { useState, useContext } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {AuthContext} from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Sidebar() {
   const location = useLocation();
   const currentPath = location.pathname;
   const navigate = useNavigate();
-  const {user, logout} = useContext(AuthContext);
+  const { user, logout } = useAuth();
+  
 
   //ambil data user dn fungsi logout dari context
   

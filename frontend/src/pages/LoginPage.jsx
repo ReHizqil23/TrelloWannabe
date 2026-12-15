@@ -1,36 +1,36 @@
-import {useState, useContext} from 'react';
-import {useNavigate, Link} from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
+import { useAuth } from '../hooks/useAuth';
 
-export default function LoginPage(){
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+export default function LoginPage() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
-  const {login} = useContext(AuthContext);
+  const { login } = useAuth();
 
   const handleLogin = async (e) => {
-  e.preventDefault();
-  setIsLoading(true);
-  setError(null);
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
 
-  try {
-    const data = await apiFetch('/api/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ email, password }),
-    });
-
-    login(data.user, data.token);
-    navigate('/tasks');
-  } catch (err) {
-    setError(err.message);
-  } finally {
-    setIsLoading(false);
-  }
-};
+    try {
+      const data = await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      login(data.user, data.token);
+      navigate('/tasks');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  
   return (
     <div className="min-h-screen flex">
       {/* Kiri: Branding / Ilustrasi */}

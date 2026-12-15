@@ -1,46 +1,24 @@
-import { useState, useEffect, useContext } from 'react';
-import { AuthContext } from '../context/AuthContext';
-import Toast from '../components/Toast'; 
-import { apiFetch } from '../lib/api';
+import { useState, useEffect } from 'react';
+import Toast from '../components/Toast';
+import { useAuth } from '../hooks/useAuth';
+import { useFetch } from '../hooks/useFetch';
 
 export default function TeamPage() {
-  const [members, setMembers] = useState([]);
-  const { user } = useContext(AuthContext);
+  const { user } = useAuth();
   const isAdmin = user?.role === 'Admin';
 
-  // State form
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [division, setDivision] = useState("Engineering");
+  const {
+    data: members = [],
+    isLoading,
+    error,
+  } = useFetch('/api/team');
 
-  // State untuk Loading & Error
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  // State untuk Toast
   const [toast, setToast] = useState(null);
 
-  // 1. Ambil Data Tim dari API
   useEffect(() => {
-    const fetchTeam = async () => {
-      setIsLoading(true);
-      setError(null);
-      
-      try {
-        const data = await apiFetch('/api/team')
-        console.log("Data tim yang diterima React:", data);
-        setMembers(data);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+    if (error) setToast({ message: error, type: 'error' });
+  }, [error]);
 
-    fetchTeam();
-  }, []);
-
-  
   const divisions = ['Engineering', 'Design', 'Product', 'Marketing', 'Uncategorized'];
 
   return (
