@@ -26,12 +26,12 @@ router.get('/board/:boardId', async (req, res) => {
 
 //Lofic add task baru di kolom tertentu
 router.post('/', async (req, res) => {
-  const { column_id, title, priority } = req.body; 
+  const { column_id, title, priority, goal_id } = req.body; 
 
   try {
     const result = await pool.query(
-      'INSERT INTO tasks (column_id, title, priority) VALUES ($1, $2, $3) RETURNING *',
-      [column_id, title, priority || 'Medium']
+      'INSERT INTO tasks (column_id, title, priority, goal_id) VALUES ($1, $2, $3, $4) RETURNING *',
+      [column_id, title, priority || 'Medium', goal_id|| null]
     );
     res.status(201).json({ message: "Task berhasil ditambahkan", data: result.rows[0] });
   } catch (error) {
@@ -59,17 +59,18 @@ router.delete('/:id', async(req,res) => {
 //update detail task (judul, deskripsi dan priority)
 router.put('/:id', async (req, res) => {
   const {id} = req.params;
-  const {title, description, priority} = req.body;
+  const {title, description, priority, goal_id} = req.body;
 
   try{
     const result = await pool.query(
       `UPDATE tasks
       SET title = COALESCE($1, title),
           description = COALESCE($2, description),
-          priority = COALESCE($3, priority)
-      WHERE id = $4 RETURNING *
+          priority = COALESCE($3, priority),
+          goal_id = $4
+      WHERE id = $5 RETURNING *
       `,
-      [title, description, priority, id]
+      [title, description, priority, goal_id || null, id]
     );
     if (result.rows.length === 0){
       return res.status(404).json({

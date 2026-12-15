@@ -18,7 +18,9 @@ export default function BoardPage() {
   const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [taskToDelete, setTaskToDelete] = useState(null)
-
+  //nampung daftar goals
+  const [goalsList, setGoalsList] = useState([]);
+  const [editGoalId, setEditGoalId] = useState("");
   
   // 1. Ambil data kolom & tugas dari API
   useEffect(() => {
@@ -31,8 +33,14 @@ export default function BoardPage() {
         const colsData = await colsRes.json();
         const tasksData = await tasksRes.json();
         
+        //Fetch Goals:
+        const goalsRes = await fetch('http://localhost:5000/api/goals');
+        const goalsData = await goalsRes.json();
+        setGoalsList(Array.isArray(goalsData) ? goalsData : []);
+
         setTasks(Array.isArray(tasksData) ? tasksData : []);
         setColumns(Array.isArray(colsData) ? colsData : []); 
+
       } catch (error) {
         console.error("Gagal load data", error);
         alert("ERROR BACKEND: " + error.message);
@@ -52,7 +60,7 @@ export default function BoardPage() {
       const response = await fetch('http://localhost:5000/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ column_id: columnId, title })
+        body: JSON.stringify({ column_id: columnId, title: newTaskTitle, priority: 'Medium', goal_id: null })
       });
       const result = await response.json();
       
@@ -98,6 +106,7 @@ export default function BoardPage() {
     setEditTitle(task.title);
     setEditDesc(task.description || "");
     setEditPriority(task.priority || "Medium")
+    setEditGoalId(task.goal_id || "");
   };
   
   //fungsi simpan perubahan dari modal
@@ -110,7 +119,8 @@ export default function BoardPage() {
         body: JSON.stringify({
           title: editTitle,
           description: editDesc,
-          priority: editPriority
+          priority: editPriority,
+          goal_id: editGoalId || null
         })
       });
       const result = await response.json();
@@ -220,40 +230,62 @@ return (
             </div>
 
             {/* Body Modal */}
-            <div className="p-6 space-y-4">
+            <div className="p-6 space-y-5 overflow-y-auto flex-1">
+              
+              {/* Input Judul */}
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Judul Tugas</label>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Judul Tugas</label>
                 <input 
                   type="text" 
                   value={editTitle} 
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full border border-gray-300 p-2 rounded-lg text-sm focus:border-[#7b68ee] outline-none"
+                  className="w-full border border-gray-300 px-4 py-2.5 rounded-lg text-sm focus:border-[#7b68ee] focus:ring-1 focus:ring-[#7b68ee] outline-none transition-all"
                 />
               </div>
 
+              {/* Input Deskripsi */}
               <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Deskripsi</label>
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Deskripsi</label>
                 <textarea 
                   rows="4"
                   value={editDesc} 
                   onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full border border-gray-300 p-2 rounded-lg text-sm focus:border-[#7b68ee] outline-none resize-none"
+                  className="w-full border border-gray-300 px-4 py-2.5 rounded-lg text-sm focus:border-[#7b68ee] focus:ring-1 focus:ring-[#7b68ee] outline-none resize-none transition-all"
                   placeholder="Tambahkan deskripsi..."
                 ></textarea>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-gray-500 uppercase mb-1">Prioritas</label>
-                <select 
-                  value={editPriority} 
-                  onChange={(e) => setEditPriority(e.target.value)}
-                  className="w-full border border-gray-300 p-2 rounded-lg text-sm focus:border-[#7b68ee] outline-none bg-white"
-                >
-                  <option value="Low">Low</option>
-                  <option value="Medium">Medium</option>
-                  <option value="High">High</option>
-                </select>
+              <div className="grid grid-cols-2 gap-4">
+                {/* Input Prioritas */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Prioritas</label>
+                  <select 
+                    value={editPriority} 
+                    onChange={(e) => setEditPriority(e.target.value)}
+                    className="w-full border border-gray-300 px-4 py-2.5 rounded-lg text-sm focus:border-[#7b68ee] outline-none bg-white transition-all"
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                  </select>
+                </div>
+
+                {/* Input Goal */}
+                <div>
+                  <label className="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Terkait Goal</label>
+                  <select 
+                    value={editGoalId} 
+                    onChange={(e) => setEditGoalId(e.target.value)}
+                    className="w-full border border-gray-300 px-4 py-2.5 rounded-lg text-sm focus:border-[#7b68ee] outline-none bg-white transition-all"
+                  >
+                    <option value="">Tanpa Goal</option>
+                    {goalsList.map(goal => (
+                      <option key={goal.id} value={goal.id}>{goal.title}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
             </div>
 
             {/* Footer Modal */}
@@ -286,5 +318,6 @@ return (
         />
       )}
     </div>
+    
   );
 }

@@ -5,9 +5,25 @@ const router = express.Router();
 
 router.get('/', async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM goals ORDER BY id ASC');
+    const result = await pool.query(`
+      SELECT 
+        g.id, g.title, g.color, g.due_date,
+        COUNT(t.id) as total_tasks,
+        COUNT(CASE WHEN c.name = 'Ready' THEN 1 END) as completed_tasks,
+        COALESCE(
+          ROUND(
+            (COUNT(CASE WHEN c.name = 'Ready' THEN 1 END)::numeric / NULLIF(COUNT(t.id), 0)) * 100
+          ), 0
+        ) as progress
+      FROM goals g
+      LEFT JOIN tasks t ON g.id = t.goal_id
+      LEFT JOIN columns c ON t.column_id = c.id
+      GROUP BY g.id
+      ORDER BY g.id ASC
+    `);
     res.status(200).json(result.rows);
   } catch (error) {
+    console.error("Error GET Goals", error);
     res.status(500).json({ message: "Gagal mengambil goals" });
   }
 });

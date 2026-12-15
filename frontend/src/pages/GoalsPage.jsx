@@ -8,17 +8,25 @@ export default function GoalsPage() {
   const [newDue, setNewDue] = useState("");
 
   // Ambil data dari API
+  const fetchGoals = async () => {
+    try {
+      const response = await fetch('http://localhost:5000/api/goals');
+      const data = await response.json();
+
+      if (!response.ok) {
+      throw new Error(data.message || "Gagal mengambil data");
+      }
+      setGoals(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Error fetch goals", error);
+      setGoals([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    fetch('http://localhost:5000/api/goals')
-      .then(res => res.json())
-      .then(data => {
-        setGoals(data);
-        setIsLoading(false);
-      })
-      .catch(err => {
-        console.error(err);
-        setIsLoading(false);
-      });
+    fetchGoals();
   }, []);
 
   // Tambah Goal baru
@@ -35,9 +43,9 @@ export default function GoalsPage() {
       const result = await response.json();
       
       if (response.ok) {
-        setGoals([...goals, result]);
         setNewTitle("");
         setNewDue("");
+        fetchGoals();
       }
     } catch (error) {
       console.error(error);
@@ -83,15 +91,24 @@ export default function GoalsPage() {
                 <h3 className="font-bold text-[#2a2e34] text-lg">{goal.title}</h3>
                 <span className="text-xs font-bold text-gray-400">Tenggat: {goal.due_date}</span>
               </div>
-              <div className="flex items-center gap-4">
+              
+              {/* Progress Bar Dinamis */}
+              <div className="flex items-center gap-4 mb-3">
                 <div className="flex-1 bg-gray-100 rounded-full h-3">
                   <div 
-                    className={`${goal.color} h-3 rounded-full transition-all duration-500`} 
-                    style={{ width: `${goal.progress}%` }}
+                    className={`${goal.color || 'bg-[#7b68ee]'} h-3 rounded-full transition-all duration-500`} 
+                    style={{ width: `${goal.progress || 0}%` }}
                   ></div>
                 </div>
-                <span className="font-extrabold text-[#2a2e34] w-12 text-right">{goal.progress}%</span>
+                <span className="font-extrabold text-[#2a2e34] w-12 text-right">{goal.progress || 0}%</span>
               </div>
+
+              {/* Statistik Task */}
+              <div className="text-xs text-gray-500 font-medium flex gap-4 border-t border-gray-100 pt-3">
+                <span>Total Tugas: <span className="font-bold text-gray-700">{goal.total_tasks || 0}</span></span>
+                <span>Selesai: <span className="font-bold text-green-600">{goal.completed_tasks || 0}</span></span>
+              </div>
+
             </div>
           ))}
 
