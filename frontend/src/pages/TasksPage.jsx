@@ -28,10 +28,7 @@ export default function TasksPage() {
     e.preventDefault();
     if (newBoardName.trim() === "") return;
 
-    const payload = {
-      name: newBoardName,
-      owner_id: user.id,
-    };
+    const payload = { name: newBoardName };
 
     try {
       const result = await apiFetch("/api/boards", {

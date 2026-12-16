@@ -6,6 +6,7 @@ import { apiFetch } from "../lib/api";
 import { useBoard } from "../hooks/useBoard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -29,7 +30,7 @@ export default function BoardPage() {
   const {
     columns,
     tasks,
-    goals: goalsList, // alias agar JSX `goalsList.map` tetap sama
+    goals: goalsList,
     isLoading,
     error,
     setTasks,
@@ -44,7 +45,7 @@ export default function BoardPage() {
   const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [taskToDelete, setTaskToDelete] = useState(null);
-  const [editGoalId, setEditGoalId] = useState("");
+  const [editGoalId, setEditGoalId] = useState("none");
 
   useEffect(() => {
     if (error) setToast({ message: error, type: "error" });
@@ -97,7 +98,7 @@ export default function BoardPage() {
     setEditTitle(task.title);
     setEditDesc(task.description || "");
     setEditPriority(task.priority || "Medium");
-    setEditGoalId(task.goal_id || "");
+    setEditGoalId(task.goal_id ? String(task.goal_id) : "none");
   };
 
   const handleSaveTask = async () => {
@@ -108,7 +109,7 @@ export default function BoardPage() {
           title: editTitle,
           description: editDesc,
           priority: editPriority,
-          goal_id: editGoalId || null,
+          goal_id: editGoalId === "none" ? null : editGoalId,
         }),
       });
       setTasks(tasks.map((t) => (t.id === selectedTask.id ? result.data : t)));
@@ -122,7 +123,25 @@ export default function BoardPage() {
     }
   };
 
+  const handleMoveTask = async (taskId, targetColumnId) => {
+    try {
+      const result = await apiFetch(`/api/tasks/${taskId}`, {
+        method: "PUT",
+        body: JSON.stringify({ column_id: targetColumnId }),
+      });
+      setTasks((prev) => prev.map((t) => (t.id === taskId ? result.data : t)));
+      setToast({ message: "Tugas dipindahkan", type: "success" });
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal memindahkan tugas",
+        type: "error",
+      });
+    }
+  };
+
   if (isLoading) return <div className="p-10 font-bold">Memuat Board...</div>;
+
+  const firstColumnId = columns[0]?.id;
 
   return (
     <div className="h-full flex flex-col p-8 w-full relative">
@@ -160,7 +179,7 @@ export default function BoardPage() {
                 .map((task) => (
                   <div
                     key={task.id}
-                    onClick={() => handleOpenModal(task)} //buat buka modal
+                    onClick={() => handleOpenModal(task)}
                     className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer relative group"
                   >
                     <button
@@ -169,6 +188,7 @@ export default function BoardPage() {
                         setTaskToDelete(task.id);
                       }}
                       className="absolute top-2 right-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
+                      title="Hapus Tugas"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -183,58 +203,83 @@ export default function BoardPage() {
                         />
                       </svg>
                     </button>
+
                     <span className="text-[10px] font-bold text-orange-500 bg-orange-50 px-2 py-1 rounded">
                       {task.priority}
                     </span>
                     <h3 className="font-bold text-gray-800 mt-2 text-sm pr-6">
                       {task.title}
                     </h3>
+
+                    {/* Dropdown pindah kolom */}
+                    <select
+                      value={task.column_id}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) =>
+                        handleMoveTask(task.id, Number(e.target.value))
+                      }
+                      className="mt-2 w-full text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-white outline-none focus:border-[#7b68ee]"
+                      title="Pindah kolom"
+                    >
+                      {columns.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 ))}
             </div>
 
+            {/* Add task hanya di kolom pertama */}
             <div className="p-3 border-t border-gray-200">
-              {addingTaskColumnId === col.id ? (
-                <form
-                  onSubmit={(e) => handleSaveNewTask(e, col.id)}
-                  className="flex flex-col gap-2"
-                >
-                  <Input
-                    type="text"
-                    autoFocus
-                    placeholder="Judul tugas..."
-                    value={newTaskTitle}
-                    onChange={(e) => setNewTaskTitle(e.target.value)}
-                  />
-                  <div className="flex gap-2">
-                    <Button type="submit" size="sm">
-                      Simpan
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setAddingTaskColumnId(null)}
-                    >
-                      Batal
-                    </Button>
-                  </div>
-                </form>
+              {col.id === firstColumnId ? (
+                addingTaskColumnId === col.id ? (
+                  <form
+                    onSubmit={(e) => handleSaveNewTask(e, col.id)}
+                    className="flex flex-col gap-2"
+                  >
+                    <Input
+                      type="text"
+                      autoFocus
+                      placeholder="Judul tugas..."
+                      value={newTaskTitle}
+                      onChange={(e) => setNewTaskTitle(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <Button type="submit" size="sm">
+                        Simpan
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setAddingTaskColumnId(null)}
+                      >
+                        Batal
+                      </Button>
+                    </div>
+                  </form>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    onClick={() => setAddingTaskColumnId(col.id)}
+                    className="w-full justify-start text-gray-500"
+                  >
+                    + Add Task
+                  </Button>
+                )
               ) : (
-                <Button
-                  variant="ghost"
-                  onClick={() => setAddingTaskColumnId(col.id)}
-                  className="w-full justify-start text-gray-500"
-                >
-                  + Add Task
-                </Button>
+                <p className="text-[11px] text-gray-400 italic px-2 py-1">
+                  Pindahkan task dari Issues
+                </p>
               )}
             </div>
           </div>
         ))}
       </div>
 
-      {/*Modal tugas */}
+      {/* Modal detail tugas */}
       <Dialog
         open={!!selectedTask}
         onOpenChange={(open) => {
@@ -292,7 +337,7 @@ export default function BoardPage() {
                     <SelectValue placeholder="Tanpa Goal" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Tanpa Goal</SelectItem>
+                    <SelectItem value="none">Tanpa Goal</SelectItem>
                     {goalsList.map((goal) => (
                       <SelectItem key={goal.id} value={String(goal.id)}>
                         {goal.title}
@@ -312,7 +357,7 @@ export default function BoardPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {/* Modal Konfirmasi Hapus */}
+
       <ConfirmModal
         isOpen={taskToDelete !== null}
         title="Hapus Tugas"
@@ -321,7 +366,6 @@ export default function BoardPage() {
         onCancel={() => setTaskToDelete(null)}
       />
 
-      {/* Toast Notification */}
       {toast && (
         <Toast
           message={toast.message}
