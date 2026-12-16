@@ -1,20 +1,20 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 
 export default function Toast({ message, type = 'success', onClose }) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      onClose();
-    }, 3000); // Hilang setelah 3 detik
-    return () => clearTimeout(timer);
-  }, [onClose]);
+    if (!message) return;
+    if (type === 'error') toast.error(message);
+    else if (type === 'warning') toast.warning(message);
+    else toast.success(message);
+    //delay pendek supaya parent bisa reset state `toast`
+    const t = setTimeout(() => onCloseRef.current?.(), 100);
+    return () => clearTimeout(t);
+  }, [message, type]);
 
-  const bgColor = type === 'success' ? 'bg-green-500' : 'bg-red-500';
-
-  return (
-    <div className="fixed bottom-5 right-5 z-[110] animate-slide-up">
-      <div className={`${bgColor} text-white px-6 py-3 rounded-lg shadow-lg font-bold flex items-center gap-2`}>
-        {type === 'success' ? '✅' : '❌'} {message}
-      </div>
-    </div>
-  );
+  return null;
+  
 }

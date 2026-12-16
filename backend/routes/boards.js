@@ -3,7 +3,7 @@ import pool from '../db.js';
 
 const router = express.Router();
 
-// 1. GET: Ambil semua board milik user yang login
+// ambil data dari user yang login
 router.get('/', async (req, res) => {
   try {
     // Untuk sementara, kita ambil semua board (nanti bisa difilter berdasarkan user_id dari token)
@@ -15,7 +15,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// 2. POST: Buat board baru (Otomatis buat 3 kolom default!)
+//post dengan otomatis buat 3 kolom default
 router.post('/', async (req, res) => {
   const { name, owner_id } = req.body;
   try {

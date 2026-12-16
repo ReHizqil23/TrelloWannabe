@@ -3,7 +3,7 @@ import pool from '../db.js';
 
 const router = express.Router();
 
-// GET: Ambil semua kolom berdasarkan board_id
+//ambil semua board
 router.get('/:board_id', async (req, res) => {
   const { board_id } = req.params;
   try {

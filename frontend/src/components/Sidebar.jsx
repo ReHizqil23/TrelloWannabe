@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { Button } from '@/components/ui/button';
+
 
 export default function Sidebar() {
   const location = useLocation();
@@ -98,12 +100,13 @@ export default function Sidebar() {
             <p className="text-xs text-[#7b68ee] font-bold">{user?.role || 'Member'}</p>
           </div>
         </div>
-        <button 
+        <Button
+          variant="ghost"
           onClick={handleLogout}
-          className="w-full text-left px-3 py-2 text-sm font-bold text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-        >
+          className="w-full justify-start text-red-500 hover:bg-red-50 hover:text-red-600"
+          >
           Logout
-        </button>
+        </Button>
       </div>
     </aside>
   );

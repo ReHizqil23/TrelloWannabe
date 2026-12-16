@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { apiFetch } from '../lib/api';
 import Toast from '../components/Toast';
 import { useFetch } from '../hooks/useFetch';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 const noteColors = ['bg-yellow-200', 'bg-pink-200', 'bg-blue-200', 'bg-green-200', 'bg-purple-200'];
 const noteRotations = ['-rotate-2', 'rotate-2', '-rotate-1', 'rotate-1', 'rotate-3'];
@@ -49,53 +51,59 @@ export default function WhiteboardsPage() {
   return (
     <div className="p-8 w-full h-full overflow-y-auto bg-[#f8f9fc] relative">
       {/* Efek Grid Papan Tulis */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none" 
-           style={{ backgroundImage: 'radial-gradient(#7b68ee 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
-      </div>
+      <div
+        className="absolute inset-0 opacity-10 pointer-events-none"
+        style={{
+          backgroundImage: "radial-gradient(#7b68ee 1px, transparent 1px)",
+          backgroundSize: "20px 20px",
+        }}
+      ></div>
 
       <header className="relative mb-8">
         <h1 className="text-2xl font-bold text-[#2a2e34] mb-4">Whiteboards</h1>
-        
+
         {/* FORM TAMBAH CATATAN */}
-        <form onSubmit={handleAddNote} className="flex gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-          <input 
-            type="text" 
-            placeholder="Tulis ide atau catatan baru..." 
+        <form
+          onSubmit={handleAddNote}
+          className="flex gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100"
+        >
+          <Input
+            type="text"
+            placeholder="Tulis ide atau catatan baru..."
             value={newNote}
             onChange={(e) => setNewNote(e.target.value)}
-            className="flex-1 border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee]"
+            className="flex-1"
             required
           />
-          <button 
-            type="submit" 
-            className="bg-[#7b68ee] text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors shadow-sm"
-          >
-            + Add Note
-          </button>
+          <Button type="submit">+ Add Note</Button>
         </form>
       </header>
 
       {/* LOADING STATE */}
       {isLoading && (
-        <p className="relative text-blue-500 font-bold animate-pulse">Memuat papan tulis...</p>
+        <p className="relative text-blue-500 font-bold animate-pulse">
+          Memuat papan tulis...
+        </p>
       )}
 
       {/* DAFTAR CATATAN (STICKY NOTES) */}
       {!isLoading && (
         <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {notes.map((note) => (
-            <div 
-              key={note.id} 
+            <div
+              key={note.id}
               className={`${note.color} ${note.rotate} p-6 h-48 rounded-sm shadow-md hover:scale-105 transition-transform cursor-pointer flex flex-col justify-between`}
             >
-              <p className="font-bold text-gray-800 text-lg leading-snug break-words">{note.text}</p>
+              <p className="font-bold text-gray-800 text-lg leading-snug break-words">
+                {note.text}
+              </p>
               <div className="flex justify-between items-center text-gray-500 text-xs font-bold">
                 <span>Admin</span>
                 <span>Baru saja</span>
               </div>
             </div>
           ))}
-          
+
           {notes.length === 0 && (
             <div className="col-span-1 sm:col-span-2 lg:col-span-3 text-center py-10 text-gray-500 border-2 border-dashed border-gray-300 rounded-xl">
               Papan tulis masih kosong. Yuk, tambah catatan!
@@ -105,9 +113,9 @@ export default function WhiteboardsPage() {
       )}
       {toast && (
         <Toast
-        message={toast.message}
-        type={toast.type}
-        onClose={() => setToast(null)}
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
         />
       )}
     </div>

@@ -1,10 +1,19 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import Toast from '../components/Toast';
-import ConfirmModal from '../components/ConfirmModal';
 import { apiFetch } from '../lib/api';
 import { useFetch } from '../hooks/useFetch';
 import { useAction } from '../hooks/useAction';
+import Toast from "../components/Toast";
+import ConfirmModal from "../components/ConfirmModal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function DocsPage() {
   const { folderName } = useParams();
@@ -110,30 +119,34 @@ export default function DocsPage() {
   return (
     <div className="p-8 w-full h-full overflow-y-auto bg-[#f8f9fc] relative">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">
-        {folderName ? `Folder: ${folderName}` : 'All Documents'}
+        {folderName ? `Folder: ${folderName}` : "All Documents"}
       </h1>
 
-      <form onSubmit={handleAddDoc} className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
-        <input 
-          type="text" 
-          placeholder="Judul dokumen baru..." 
+      <form
+        onSubmit={handleAddDoc}
+        className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6"
+      >
+        <Input
+          type="text"
+          placeholder="Judul dokumen baru..."
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
-          className="flex-1 min-w-[200px] border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee]"
+          className="flex-1 min-w-[200px]"
           required
         />
-        <select 
-          value={newFolder}
-          onChange={(e) => setNewFolder(e.target.value)}
-          className="border border-gray-300 px-4 py-2 rounded-lg text-sm outline-none focus:border-[#7b68ee] bg-white"
-        >
-          <option value="Uncategorized">Uncategorized</option>
-          <option value="Releases">Releases</option>
-          <option value="Sprints">Sprints</option>
-        </select>
-        <button type="submit" className="bg-[#7b68ee] text-white px-6 py-2 rounded-lg text-sm font-bold hover:bg-purple-700 transition-colors">
-          + Add Document
-        </button>
+
+        <Select value={newFolder} onValueChange={setNewFolder}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Folder" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="Uncategorized">Uncategorized</SelectItem>
+            <SelectItem value="Releases">Releases</SelectItem>
+            <SelectItem value="Sprints">Sprints</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Button type="submit">+ Add Document</Button>
       </form>
 
       {isLoading ? (
@@ -142,33 +155,46 @@ export default function DocsPage() {
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <ul className="divide-y divide-gray-100">
             {filteredDocs.map((doc) => (
-              <li 
-                key={doc.id} 
+              <li
+                key={doc.id}
                 onClick={() => handleOpenDoc(doc.id)}
                 className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 cursor-pointer transition-colors group"
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xl">📄</span>
-                  <span className="font-bold text-gray-800 group-hover:text-[#7b68ee]">{doc.title}</span>
+                  <span className="font-bold text-gray-800 group-hover:text-[#7b68ee]">
+                    {doc.title}
+                  </span>
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-1 rounded">
                     {doc.folder}
                   </span>
-                  <button 
-                    onClick={(e) => handleDeleteDoc(e, doc.id)} 
+                  <button
+                    onClick={(e) => handleDeleteDoc(e, doc.id)}
                     className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity p-2"
                     title="Hapus Dokumen"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      className="h-5 w-5"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                        clipRule="evenodd"
+                      />
                     </svg>
                   </button>
                 </div>
               </li>
             ))}
             {filteredDocs.length === 0 && (
-              <li className="text-center py-8 text-gray-500">Belum ada dokumen di sini.</li>
+              <li className="text-center py-8 text-gray-500">
+                Belum ada dokumen di sini.
+              </li>
             )}
           </ul>
         </div>
@@ -178,24 +204,26 @@ export default function DocsPage() {
       {selectedDoc && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden">
-            
             {/* Header Modal */}
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
-              <input 
+              <input
                 type="text"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
                 className="text-2xl font-bold text-gray-800 bg-transparent outline-none border-b-2 border-transparent focus:border-[#7b68ee] w-full mr-4"
                 placeholder="Judul Dokumen"
               />
-              <button onClick={() => setSelectedDoc(null)} className="text-gray-400 hover:text-red-500 text-3xl font-bold leading-none">
+              <button
+                onClick={() => setSelectedDoc(null)}
+                className="text-gray-400 hover:text-red-500 text-3xl font-bold leading-none"
+              >
                 &times;
               </button>
             </div>
 
             {/* Editor Content */}
             <div className="flex-1 p-8 overflow-y-auto bg-white">
-              <textarea 
+              <textarea
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 className="w-full h-full resize-none outline-none text-gray-700 leading-relaxed text-lg"
@@ -206,18 +234,22 @@ export default function DocsPage() {
             {/* Footer */}
             <div className="p-4 border-t bg-gray-50 flex justify-between items-center">
               <span className="text-xs text-gray-400">
-                Terakhir diperbarui: {new Date(selectedDoc.updated_at).toLocaleString('id-ID')}
+                Terakhir diperbarui:{" "}
+                {new Date(selectedDoc.updated_at).toLocaleString("id-ID")}
               </span>
               <div className="flex gap-3">
-                <button onClick={() => setSelectedDoc(null)} className="px-5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 rounded-lg">
+                <button
+                  onClick={() => setSelectedDoc(null)}
+                  className="px-5 py-2 text-sm font-bold text-gray-600 hover:bg-gray-200 rounded-lg"
+                >
                   Batal
                 </button>
-                <button 
-                  onClick={handleSaveDoc} 
+                <button
+                  onClick={handleSaveDoc}
                   disabled={isSaving}
                   className="px-6 py-2 text-sm font-bold text-white bg-[#7b68ee] hover:bg-purple-700 rounded-lg shadow-sm disabled:opacity-50"
                 >
-                  {isSaving ? 'Menyimpan...' : 'Simpan Dokumen'}
+                  {isSaving ? "Menyimpan..." : "Simpan Dokumen"}
                 </button>
               </div>
             </div>
@@ -225,21 +257,21 @@ export default function DocsPage() {
         </div>
       )}
       {/* TOAST NOTIFICATION */}
-            {toast && (
-              <Toast 
-                message={toast.message} 
-                type={toast.type} 
-                onClose={() => setToast(null)} 
-              />
-            )}
-               
-              <ConfirmModal
-                isOpen={docToDelete !== null}
-                title="Hapus Dokumen"
-                message="Yakin ingin menghapus dokumen ini?"
-                onConfirm={confirmDeleteDoc}
-                onCancel={() => setDocToDelete(null)}
-                /> 
-              </div>
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      <ConfirmModal
+        isOpen={docToDelete !== null}
+        title="Hapus Dokumen"
+        message="Yakin ingin menghapus dokumen ini?"
+        onConfirm={confirmDeleteDoc}
+        onCancel={() => setDocToDelete(null)}
+      />
+    </div>
   );
 }
