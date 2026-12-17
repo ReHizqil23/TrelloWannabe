@@ -14,6 +14,8 @@ import columnsRouter from "./routes/columns.js";
 import teamRouter from "./routes/team.js";
 import goalsRouter from "./routes/goals.js";
 import whiteboardsRouter from "./routes/whiteboards.js";
+import foldersRouter from './routes/folders.js';
+
 
 const app = express();
 const PORT = 5000;
@@ -30,6 +32,8 @@ app.use("/api/docs", verifyToken, docsRouter);
 app.use("/api/team", verifyToken, teamRouter);
 app.use("/api/goals", verifyToken, goalsRouter);
 app.use("/api/whiteboards", verifyToken, whiteboardsRouter);
+app.use('/api/folders', verifyToken, foldersRouter);
+
 
 app.get("/", (req, res) => {
   res.send("Trellow Wannabe up and running");

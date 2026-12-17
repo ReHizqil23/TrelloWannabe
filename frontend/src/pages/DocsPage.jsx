@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
-import { apiFetch } from '../lib/api';
-import { useFetch } from '../hooks/useFetch';
-import { useAction } from '../hooks/useAction';
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { apiFetch } from "../lib/api";
+import { useFetch } from "../hooks/useFetch";
+import { useAction } from "../hooks/useAction";
 import Toast from "../components/Toast";
 import ConfirmModal from "../components/ConfirmModal";
 import { Button } from "@/components/ui/button";
@@ -18,51 +18,78 @@ import {
 export default function DocsPage() {
   const { folderName } = useParams();
 
-  // GET /api/docs
   const {
     data: docs = [],
     setData: setDocs,
     isLoading,
     error,
-  } = useFetch('/api/docs');
+  } = useFetch("/api/docs");
 
-  const [newTitle, setNewTitle] = useState('');
-  const [newFolder, setNewFolder] = useState(folderName || 'Uncategorized');
+  const { data: folders = [], refetch: refetchFolders } =
+    useFetch("/api/folders");
+
+  const [newTitle, setNewTitle] = useState("");
+  const [newFolderId, setNewFolderId] = useState("none");
   const [toast, setToast] = useState(null);
 
-  // state editor modal
   const [selectedDoc, setSelectedDoc] = useState(null);
-  const [editTitle, setEditTitle] = useState('');
-  const [editContent, setEditContent] = useState('');
+  const [editTitle, setEditTitle] = useState("");
+  const [editContent, setEditContent] = useState("");
   const [docToDelete, setDocToDelete] = useState(null);
 
-  // useAction untuk simpan dokumen (menggantikan isSaving manual)
   const { run: saveDocAction, isLoading: isSaving } = useAction((id, payload) =>
     apiFetch(`/api/docs/${id}`, {
-      method: 'PUT',
+      method: "PUT",
       body: JSON.stringify(payload),
-    })
+    }),
   );
 
-  // error dari useFetch -> toast
   useEffect(() => {
-    if (error) setToast({ message: error, type: 'error' });
+    if (error) setToast({ message: error, type: "error" });
   }, [error]);
+
+  // sinkronisasi folder dari Sidebar
+  useEffect(() => {
+    const handler = () => refetchFolders();
+    window.addEventListener("folders:changed", handler);
+    return () => window.removeEventListener("folders:changed", handler);
+  }, [refetchFolders]);
+
+  // preset folder dari URL
+  useEffect(() => {
+    if (folderName) {
+      const match = folders.find(
+        (f) => f.name.toLowerCase() === folderName.toLowerCase(),
+      );
+      if (match) {
+        setNewFolderId(String(match.id));
+        return;
+      }
+    }
+    setNewFolderId("none");
+  }, [folderName, folders]);
 
   const handleAddDoc = async (e) => {
     e.preventDefault();
-    if (newTitle.trim() === '') return;
+    if (newTitle.trim() === "") return;
+
     try {
-      const result = await apiFetch('/api/docs', {
-        method: 'POST',
-        body: JSON.stringify({ title: newTitle, folder: newFolder }),
+      const result = await apiFetch("/api/docs", {
+        method: "POST",
+        body: JSON.stringify({
+          title: newTitle,
+          folder_id: newFolderId === "none" ? null : Number(newFolderId),
+        }),
       });
       setDocs([result.data, ...docs]);
-      setNewTitle('');
-      setToast({ message: 'Dokumen dibuat', type: 'success' });
+      setNewTitle("");
+      setToast({ message: "Dokumen dibuat", type: "success" });
       handleOpenDoc(result.data.id);
     } catch (err) {
-      setToast({ message: err.message || 'Gagal membuat dokumen', type: 'error' });
+      setToast({
+        message: err.message || "Gagal membuat dokumen",
+        type: "error",
+      });
     }
   };
 
@@ -74,11 +101,14 @@ export default function DocsPage() {
   const confirmDeleteDoc = async () => {
     if (!docToDelete) return;
     try {
-      await apiFetch(`/api/docs/${docToDelete}`, { method: 'DELETE' });
+      await apiFetch(`/api/docs/${docToDelete}`, { method: "DELETE" });
       setDocs(docs.filter((d) => d.id !== docToDelete));
-      setToast({ message: 'Dokumen dihapus', type: 'success' });
+      setToast({ message: "Dokumen dihapus", type: "success" });
     } catch (err) {
-      setToast({ message: err.message || 'Gagal menghapus dokumen', type: 'error' });
+      setToast({
+        message: err.message || "Gagal menghapus dokumen",
+        type: "error",
+      });
     } finally {
       setDocToDelete(null);
     }
@@ -89,9 +119,12 @@ export default function DocsPage() {
       const data = await apiFetch(`/api/docs/${id}`);
       setSelectedDoc(data);
       setEditTitle(data.title);
-      setEditContent(data.content || '');
+      setEditContent(data.content || "");
     } catch (err) {
-      setToast({ message: err.message || 'Gagal membuka dokumen', type: 'error' });
+      setToast({
+        message: err.message || "Gagal membuka dokumen",
+        type: "error",
+      });
     }
   };
 
@@ -102,22 +135,30 @@ export default function DocsPage() {
         title: editTitle,
         content: editContent,
       });
-      setDocs(docs.map((d) => (d.id === selectedDoc.id ? { ...d, title: editTitle } : d)));
-      setToast({ message: 'Dokumen disimpan', type: 'success' });
+      setDocs(
+        docs.map((d) =>
+          d.id === selectedDoc.id ? { ...d, title: editTitle } : d,
+        ),
+      );
+      setToast({ message: "Dokumen disimpan", type: "success" });
       setSelectedDoc(null);
     } catch (err) {
-      setToast({ message: err.message || 'Gagal menyimpan dokumen', type: 'error' });
+      setToast({
+        message: err.message || "Gagal menyimpan dokumen",
+        type: "error",
+      });
     }
   };
 
   const filteredDocs = folderName
-    ? docs.filter((doc) => doc.folder.toLowerCase() === folderName.toLowerCase())
+    ? docs.filter(
+        (doc) =>
+          (doc.folder_name || "").toLowerCase() === folderName.toLowerCase(),
+      )
     : docs;
 
-  // return ... (tidak berubah)
-
   return (
-    <div className="p-8 w-full h-full overflow-y-auto bg-[#f8f9fc] relative">
+    <div className="p-4 sm:p-8 w-full h-full overflow-y-auto bg-[#f8f9fc] relative">
       <h1 className="text-2xl font-bold text-gray-800 mb-6">
         {folderName ? `Folder: ${folderName}` : "All Documents"}
       </h1>
@@ -135,14 +176,19 @@ export default function DocsPage() {
           required
         />
 
-        <Select value={newFolder} onValueChange={setNewFolder}>
+        <Select value={newFolderId} onValueChange={setNewFolderId}>
           <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Folder" />
+            <SelectValue placeholder="Tanpa Folder" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="Uncategorized">Uncategorized</SelectItem>
-            <SelectItem value="Releases">Releases</SelectItem>
-            <SelectItem value="Sprints">Sprints</SelectItem>
+            <SelectItem value="none">Tanpa Folder</SelectItem>
+            {folders
+              .filter((f) => f.type === "folder")
+              .map((f) => (
+                <SelectItem key={f.id} value={String(f.id)}>
+                  {f.name}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
 
@@ -160,15 +206,15 @@ export default function DocsPage() {
                 onClick={() => handleOpenDoc(doc.id)}
                 className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 cursor-pointer transition-colors group"
               >
-                <div className="flex items-center gap-3">
-                  <span className="text-xl">📄</span>
-                  <span className="font-bold text-gray-800 group-hover:text-[#7b68ee]">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-xl shrink-0">📄</span>
+                  <span className="font-bold text-gray-800 group-hover:text-[#7b68ee] truncate">
                     {doc.title}
                   </span>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 shrink-0">
                   <span className="text-xs font-bold bg-gray-100 text-gray-600 px-2 py-1 rounded">
-                    {doc.folder}
+                    {doc.folder_name || "Uncategorized"}
                   </span>
                   <button
                     onClick={(e) => handleDeleteDoc(e, doc.id)}
@@ -200,11 +246,9 @@ export default function DocsPage() {
         </div>
       )}
 
-      {/* modal editor */}
       {selectedDoc && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-4xl h-[90vh] flex flex-col overflow-hidden">
-            {/* Header Modal */}
             <div className="flex justify-between items-center p-4 border-b bg-gray-50">
               <input
                 type="text"
@@ -221,7 +265,6 @@ export default function DocsPage() {
               </button>
             </div>
 
-            {/* Editor Content */}
             <div className="flex-1 p-8 overflow-y-auto bg-white">
               <textarea
                 value={editContent}
@@ -231,7 +274,6 @@ export default function DocsPage() {
               ></textarea>
             </div>
 
-            {/* Footer */}
             <div className="p-4 border-t bg-gray-50 flex justify-between items-center">
               <span className="text-xs text-gray-400">
                 Terakhir diperbarui:{" "}
@@ -256,7 +298,7 @@ export default function DocsPage() {
           </div>
         </div>
       )}
-      {/* TOAST NOTIFICATION */}
+
       {toast && (
         <Toast
           message={toast.message}
