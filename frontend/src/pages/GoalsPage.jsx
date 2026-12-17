@@ -1,9 +1,17 @@
 import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import Toast from "../components/Toast";
 import { apiFetch } from "../lib/api";
 import { useFetch } from "../hooks/useFetch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+const goalSchema = z.object({
+  title: z.string().trim().min(2, "Nama goal minimal 2 karakter"),
+  due: z.string().optional(),
+});
 
 export default function GoalsPage() {
   const {
@@ -12,28 +20,31 @@ export default function GoalsPage() {
     error,
     refetch,
   } = useFetch("/api/goals");
-
   const [toast, setToast] = useState(null);
-  const [newTitle, setNewTitle] = useState("");
-  const [newDue, setNewDue] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(goalSchema),
+    defaultValues: { title: "", due: "" },
+  });
 
   useEffect(() => {
     if (error) setToast({ message: error, type: "error" });
   }, [error]);
 
-  const handleAddGoal = async (e) => {
-    e.preventDefault();
-    if (newTitle.trim() === "") return;
-
+  const handleAddGoal = async (data) => {
     try {
       await apiFetch("/api/goals", {
         method: "POST",
-        body: JSON.stringify({ title: newTitle, due: newDue }),
+        body: JSON.stringify(data),
       });
-      setNewTitle("");
-      setNewDue("");
+      reset();
       setToast({ message: "Goal berhasil ditambahkan", type: "success" });
-      refetch(); // progress & total_tasks dihitung ulang backend
+      refetch();
     } catch (err) {
       setToast({
         message: err.message || "Gagal menambah goal",
@@ -48,24 +59,22 @@ export default function GoalsPage() {
         <h1 className="text-2xl font-bold text-gray-800 mb-4">Team Goals</h1>
 
         <form
-          onSubmit={handleAddGoal}
-          className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100"
+          onSubmit={handleSubmit(handleAddGoal)}
+          className="flex flex-wrap gap-3 items-start bg-white p-4 rounded-xl shadow-sm border border-gray-100"
+          noValidate
         >
-          <Input
-            type="text"
-            placeholder="Nama Goal baru..."
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            className="flex-1 min-w-[200px]"
-            required
-          />
-          <Input
-            type="date"
-            value={newDue}
-            onChange={(e) => setNewDue(e.target.value)}
-            className="w-[180px]"
-          />
-          <Button type="submit">+ Tambah Goal</Button>
+          <div className="flex-1 min-w-[200px] space-y-1">
+            <Input placeholder="Nama Goal baru..." {...register("title")} />
+            {errors.title && (
+              <p className="text-xs text-red-500 font-medium">
+                {errors.title.message}
+              </p>
+            )}
+          </div>
+          <Input type="date" className="w-[180px]" {...register("due")} />
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Menyimpan..." : "+ Tambah Goal"}
+          </Button>
         </form>
       </header>
 
@@ -88,8 +97,6 @@ export default function GoalsPage() {
                   Tenggat: {goal.due_date}
                 </span>
               </div>
-
-              {/* Progress Bar Dinamis */}
               <div className="flex items-center gap-4 mb-3">
                 <div className="flex-1 bg-gray-100 rounded-full h-3">
                   <div
@@ -101,8 +108,6 @@ export default function GoalsPage() {
                   {goal.progress || 0}%
                 </span>
               </div>
-
-              {/* Statistik Task */}
               <div className="text-xs text-gray-500 font-medium flex gap-4 border-t border-gray-100 pt-3">
                 <span>
                   Total Tugas:{" "}
@@ -119,7 +124,6 @@ export default function GoalsPage() {
               </div>
             </div>
           ))}
-
           {goals.length === 0 && (
             <div className="text-center py-10 text-gray-500">
               Belum ada Goals. Silakan tambah di atas.
@@ -128,7 +132,6 @@ export default function GoalsPage() {
         </div>
       )}
 
-      {/* TOAST NOTIFICATION */}
       {toast && (
         <Toast
           message={toast.message}

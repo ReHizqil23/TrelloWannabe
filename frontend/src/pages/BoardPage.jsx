@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import ConfirmModal from "../components/ConfirmModal";
 import Toast from "../components/Toast";
 import { apiFetch } from "../lib/api";
@@ -25,6 +28,19 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
+const quickAddSchema = z.object({
+  title: z.string().trim().min(2, "Judul minimal 2 karakter"),
+});
+
+const taskSchema = z.object({
+  title: z.string().trim().min(2, "Judul minimal 2 karakter"),
+  description: z.string().optional(),
+  priority: z.enum(["Low", "Medium", "High"]),
+  goal_id: z.string(),
+  assignee_id: z.string(),
+  reviewer_id: z.string(),
+});
+
 export default function BoardPage() {
   const { boardId } = useParams();
 
@@ -37,43 +53,85 @@ export default function BoardPage() {
     setTasks,
   } = useBoard(boardId);
 
-  // daftar member board untuk dropdown assignee/reviewer
   const { data: boardMembers = [] } = useFetch(
     `/api/boards/${boardId}/members`,
   );
 
   const [selectedTask, setSelectedTask] = useState(null);
-  const [editTitle, setEditTitle] = useState("");
-  const [editDesc, setEditDesc] = useState("");
-  const [editPriority, setEditPriority] = useState("Medium");
-  const [editGoalId, setEditGoalId] = useState("none");
-  const [editAssigneeId, setEditAssigneeId] = useState("none");
-  const [editReviewerId, setEditReviewerId] = useState("none");
   const [toast, setToast] = useState(null);
   const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
   const [taskToDelete, setTaskToDelete] = useState(null);
+
+  // form quick add task
+  const {
+    register: registerQuick,
+    handleSubmit: handleQuickSubmit,
+    reset: resetQuick,
+    formState: { errors: quickErrors, isSubmitting: quickSubmitting },
+  } = useForm({
+    resolver: zodResolver(quickAddSchema),
+    defaultValues: { title: "" },
+  });
+
+  // form modal detail task
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(taskSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      priority: "Medium",
+      goal_id: "none",
+      assignee_id: "none",
+      reviewer_id: "none",
+    },
+  });
+
+  const watchedGoalId = watch("goal_id");
+  const watchedAssigneeId = watch("assignee_id");
+  const watchedReviewerId = watch("reviewer_id");
+
+  const goalLabel =
+    watchedGoalId === "none"
+      ? "Tanpa Goal"
+      : goalsList.find((g) => String(g.id) === watchedGoalId)?.title ||
+        "Tanpa Goal";
+
+  const assigneeLabel =
+    watchedAssigneeId === "none"
+      ? "Unassigned"
+      : boardMembers.find((m) => String(m.id) === watchedAssigneeId)?.name ||
+        "Unassigned";
+
+  const reviewerLabel =
+    watchedReviewerId === "none"
+      ? "Tanpa reviewer"
+      : boardMembers.find((m) => String(m.id) === watchedReviewerId)?.name ||
+        "Tanpa reviewer";
 
   useEffect(() => {
     if (error) setToast({ message: error, type: "error" });
   }, [error]);
 
-  const handleSaveNewTask = async (e, columnId) => {
-    e.preventDefault();
-    if (!newTaskTitle.trim()) return;
-
+  const handleSaveNewTask = async (data, columnId) => {
     try {
       const result = await apiFetch("/api/tasks", {
         method: "POST",
         body: JSON.stringify({
           column_id: columnId,
-          title: newTaskTitle,
+          title: data.title,
           priority: "Medium",
           goal_id: null,
         }),
       });
       setTasks([...tasks, result.data]);
-      setNewTaskTitle("");
+      resetQuick();
       setAddingTaskColumnId(null);
       setToast({ message: "Tugas berhasil ditambahkan", type: "success" });
     } catch (err) {
@@ -102,45 +160,44 @@ export default function BoardPage() {
 
   const handleOpenModal = (task) => {
     setSelectedTask(task);
-    setEditTitle(task.title);
-    setEditDesc(task.description || "");
-    setEditPriority(task.priority || "Medium");
-    setEditGoalId(task.goal_id ? String(task.goal_id) : "none");
-    setEditAssigneeId(task.assignee_id ? String(task.assignee_id) : "none");
-    setEditReviewerId(task.reviewer_id ? String(task.reviewer_id) : "none");
+    reset({
+      title: task.title,
+      description: task.description || "",
+      priority: task.priority || "Medium",
+      goal_id: task.goal_id ? String(task.goal_id) : "none",
+      assignee_id: task.assignee_id ? String(task.assignee_id) : "none",
+      reviewer_id: task.reviewer_id ? String(task.reviewer_id) : "none",
+    });
   };
 
-  const handleSaveTask = async () => {
-        try {
-          const assignee_id =
-            editAssigneeId === "none" ? null : Number(editAssigneeId);
-          const reviewer_id =
-            editReviewerId === "none" ? null : Number(editReviewerId);
-
-          const result = await apiFetch(`/api/tasks/${selectedTask.id}`, {
-            method: "PUT",
-            body: JSON.stringify({
-              title: editTitle,
-              description: editDesc,
-              priority: editPriority,
-              goal_id: editGoalId === "none" ? null : editGoalId,
-              assignee_id,
-              reviewer_id,
-            }),
-          });
-
-          setTasks(
-            tasks.map((t) => (t.id === selectedTask.id ? result.data : t)),
-          );
-          setSelectedTask(null);
-          setToast({ message: "Perubahan disimpan", type: "success" });
-        } catch (err) {
-          setToast({
-            message: err.message || "Gagal menyimpan perubahan",
-            type: "error",
-          });
-        }
+  const handleSaveTask = async (data) => {
+    try {
+      const payload = {
+        title: data.title,
+        description: data.description || "",
+        priority: data.priority,
+        goal_id: data.goal_id === "none" ? null : Number(data.goal_id),
+        assignee_id:
+          data.assignee_id === "none" ? null : Number(data.assignee_id),
+        reviewer_id:
+          data.reviewer_id === "none" ? null : Number(data.reviewer_id),
       };
+
+      const result = await apiFetch(`/api/tasks/${selectedTask.id}`, {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      });
+
+      setTasks(tasks.map((t) => (t.id === selectedTask.id ? result.data : t)));
+      setSelectedTask(null);
+      setToast({ message: "Perubahan disimpan", type: "success" });
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal menyimpan perubahan",
+        type: "error",
+      });
+    }
+  };
 
   const handleMoveTask = async (taskId, targetColumnId) => {
     try {
@@ -281,25 +338,39 @@ export default function BoardPage() {
               {col.id === firstColumnId ? (
                 addingTaskColumnId === col.id ? (
                   <form
-                    onSubmit={(e) => handleSaveNewTask(e, col.id)}
+                    onSubmit={handleQuickSubmit((data) =>
+                      handleSaveNewTask(data, col.id),
+                    )}
                     className="flex flex-col gap-2"
+                    noValidate
                   >
                     <Input
                       type="text"
                       autoFocus
                       placeholder="Judul tugas..."
-                      value={newTaskTitle}
-                      onChange={(e) => setNewTaskTitle(e.target.value)}
+                      {...registerQuick("title")}
                     />
+                    {quickErrors.title && (
+                      <p className="text-xs text-red-500 font-medium">
+                        {quickErrors.title.message}
+                      </p>
+                    )}
                     <div className="flex gap-2">
-                      <Button type="submit" size="sm">
+                      <Button
+                        type="submit"
+                        size="sm"
+                        disabled={quickSubmitting}
+                      >
                         Simpan
                       </Button>
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        onClick={() => setAddingTaskColumnId(null)}
+                        onClick={() => {
+                          resetQuick();
+                          setAddingTaskColumnId(null);
+                        }}
                       >
                         Batal
                       </Button>
@@ -338,14 +409,19 @@ export default function BoardPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-2">
+          <form
+            onSubmit={handleSubmit(handleSaveTask)}
+            className="space-y-4 py-2"
+            noValidate
+          >
             <div className="space-y-2">
               <Label htmlFor="edit-title">Judul Tugas</Label>
-              <Input
-                id="edit-title"
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-              />
+              <Input id="edit-title" {...register("title")} />
+              {errors.title && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.title.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -353,111 +429,117 @@ export default function BoardPage() {
               <Textarea
                 id="edit-desc"
                 rows={4}
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
                 placeholder="Tambahkan deskripsi..."
+                {...register("description")}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Prioritas</Label>
-                <Select value={editPriority} onValueChange={setEditPriority}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="priority"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Low">Low</SelectItem>
+                        <SelectItem value="Medium">Medium</SelectItem>
+                        <SelectItem value="High">High</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               <div className="space-y-2">
                 <Label>Terkait Goal</Label>
-                <Select value={editGoalId} onValueChange={setEditGoalId}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue>
-                      {editGoalId === "none"
-                        ? "Tanpa Goal"
-                        : goalsList.find((g) => String(g.id) === editGoalId)
-                            ?.title || "Tanpa Goal"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Tanpa Goal</SelectItem>
-                    {goalsList.map((goal) => (
-                      <SelectItem key={goal.id} value={String(goal.id)}>
-                        {goal.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="goal_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue>{goalLabel}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Tanpa Goal</SelectItem>
+                        {goalsList.map((goal) => (
+                          <SelectItem key={goal.id} value={String(goal.id)}>
+                            {goal.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Assignee</Label>
-                <Select
-                  value={editAssigneeId}
-                  onValueChange={setEditAssigneeId}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue>
-                      {editAssigneeId === "none"
-                        ? "Unassigned"
-                        : boardMembers.find(
-                            (m) => String(m.id) === editAssigneeId,
-                          )?.name || "Unassigned"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Unassigned</SelectItem>
-                    {boardMembers.map((m) => (
-                      <SelectItem key={m.id} value={String(m.id)}>
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="assignee_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue>{assigneeLabel}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Unassigned</SelectItem>
+                        {boardMembers.map((m) => (
+                          <SelectItem key={m.id} value={String(m.id)}>
+                            {m.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               <div className="space-y-2">
                 <Label>Reviewer</Label>
-                <Select
-                  value={editReviewerId}
-                  onValueChange={setEditReviewerId}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue>
-                      {editReviewerId === "none"
-                        ? "Tanpa reviewer"
-                        : boardMembers.find(
-                            (m) => String(m.id) === editReviewerId,
-                          )?.name || "Tanpa reviewer"}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Tanpa reviewer</SelectItem>
-                    {boardMembers.map((m) => (
-                      <SelectItem key={m.id} value={String(m.id)}>
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={control}
+                  name="reviewer_id"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue>{reviewerLabel}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Tanpa reviewer</SelectItem>
+                        {boardMembers.map((m) => (
+                          <SelectItem key={m.id} value={String(m.id)}>
+                            {m.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
             </div>
-          </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedTask(null)}>
-              Batal
-            </Button>
-            <Button onClick={handleSaveTask}>Simpan Perubahan</Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setSelectedTask(null)}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

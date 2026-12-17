@@ -1,5 +1,8 @@
 import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { apiFetch } from "../lib/api";
 import { useFetch } from "../hooks/useFetch";
 import { useAction } from "../hooks/useAction";
@@ -15,6 +18,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const docSchema = z.object({
+  title: z.string().trim().min(1, "Judul wajib diisi"),
+  folder_id: z.string(),
+});
+
 export default function DocsPage() {
   const { folderName } = useParams();
 
@@ -24,14 +32,10 @@ export default function DocsPage() {
     isLoading,
     error,
   } = useFetch("/api/docs");
-
   const { data: folders = [], refetch: refetchFolders } =
     useFetch("/api/folders");
 
-  const [newTitle, setNewTitle] = useState("");
-  const [newFolderId, setNewFolderId] = useState("none");
   const [toast, setToast] = useState(null);
-
   const [selectedDoc, setSelectedDoc] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editContent, setEditContent] = useState("");
@@ -44,45 +48,52 @@ export default function DocsPage() {
     }),
   );
 
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    setValue,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(docSchema),
+    defaultValues: { title: "", folder_id: "none" },
+  });
+
   useEffect(() => {
     if (error) setToast({ message: error, type: "error" });
   }, [error]);
 
-  // sinkronisasi folder dari Sidebar
   useEffect(() => {
     const handler = () => refetchFolders();
     window.addEventListener("folders:changed", handler);
     return () => window.removeEventListener("folders:changed", handler);
   }, [refetchFolders]);
 
-  // preset folder dari URL
   useEffect(() => {
     if (folderName) {
       const match = folders.find(
         (f) => f.name.toLowerCase() === folderName.toLowerCase(),
       );
       if (match) {
-        setNewFolderId(String(match.id));
+        setValue("folder_id", String(match.id));
         return;
       }
     }
-    setNewFolderId("none");
-  }, [folderName, folders]);
+    setValue("folder_id", "none");
+  }, [folderName, folders, setValue]);
 
-  const handleAddDoc = async (e) => {
-    e.preventDefault();
-    if (newTitle.trim() === "") return;
-
+  const handleAddDoc = async (data) => {
     try {
       const result = await apiFetch("/api/docs", {
         method: "POST",
         body: JSON.stringify({
-          title: newTitle,
-          folder_id: newFolderId === "none" ? null : Number(newFolderId),
+          title: data.title,
+          folder_id: data.folder_id === "none" ? null : Number(data.folder_id),
         }),
       });
       setDocs([result.data, ...docs]);
-      setNewTitle("");
+      reset({ title: "", folder_id: "none" });
       setToast({ message: "Dokumen dibuat", type: "success" });
       handleOpenDoc(result.data.id);
     } catch (err) {
@@ -164,33 +175,40 @@ export default function DocsPage() {
       </h1>
 
       <form
-        onSubmit={handleAddDoc}
-        className="flex flex-wrap gap-3 items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6"
+        onSubmit={handleSubmit(handleAddDoc)}
+        className="flex flex-wrap gap-3 items-start bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6"
+        noValidate
       >
-        <Input
-          type="text"
-          placeholder="Judul dokumen baru..."
-          value={newTitle}
-          onChange={(e) => setNewTitle(e.target.value)}
-          className="flex-1 min-w-[200px]"
-          required
-        />
+        <div className="flex-1 min-w-[200px] space-y-1">
+          <Input placeholder="Judul dokumen baru..." {...register("title")} />
+          {errors.title && (
+            <p className="text-xs text-red-500 font-medium">
+              {errors.title.message}
+            </p>
+          )}
+        </div>
 
-        <Select value={newFolderId} onValueChange={setNewFolderId}>
-          <SelectTrigger className="w-[180px]">
-            <SelectValue placeholder="Tanpa Folder" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">Tanpa Folder</SelectItem>
-            {folders
-              .filter((f) => f.type === "folder")
-              .map((f) => (
-                <SelectItem key={f.id} value={String(f.id)}>
-                  {f.name}
-                </SelectItem>
-              ))}
-          </SelectContent>
-        </Select>
+        <Controller
+          control={control}
+          name="folder_id"
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Tanpa Folder" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Tanpa Folder</SelectItem>
+                {folders
+                  .filter((f) => f.type === "folder")
+                  .map((f) => (
+                    <SelectItem key={f.id} value={String(f.id)}>
+                      {f.name}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
 
         <Button type="submit">+ Add Document</Button>
       </form>
@@ -306,7 +324,6 @@ export default function DocsPage() {
           onClose={() => setToast(null)}
         />
       )}
-
       <ConfirmModal
         isOpen={docToDelete !== null}
         title="Hapus Dokumen"

@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useAuth } from "../hooks/useAuth";
 import { useFetch } from "../hooks/useFetch";
 import { apiFetch } from "../lib/api";
@@ -23,6 +26,11 @@ import {
 } from "@/components/ui/dialog";
 import ConfirmModal from "./ConfirmModal";
 import Toast from "./Toast";
+
+const folderSchema = z.object({
+  name: z.string().trim().min(1, "Nama wajib diisi").max(100),
+  type: z.enum(["space", "folder"]),
+});
 
 const badgeColors = [
   "bg-purple-500",
@@ -59,38 +67,39 @@ export default function Sidebar() {
     navigate("/login");
   };
 
-  const openCreate = (type) => {
-    setNewType(type);
-    setNewName("");
-    setOpenNew(true);
-  };
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(folderSchema),
+    defaultValues: { name: "", type: "folder" },
+  });
 
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    setIsCreating(true);
-    try {
-      await apiFetch("/api/folders", {
-        method: "POST",
-        body: JSON.stringify({ name: newName.trim(), type: newType }),
-      });
-      setOpenNew(false);
-      setNewName("");
-      refetchFolders();
-      window.dispatchEvent(new CustomEvent("folders:changed"));
-      setToast({
-        message: `${newType === "space" ? "Space" : "Folder"} ditambahkan`,
-        type: "success",
-      });
-    } catch (err) {
-      setToast({
-        message: err.message || "Gagal menambah",
-        type: "error",
-      });
-    } finally {
-      setIsCreating(false);
-    }
-  };
+    const openCreate = (type) => {
+      reset({ name: "", type });
+      setOpenNew(true);
+    };
+
+    const handleCreate = async (data) => {
+      try {
+        await apiFetch("/api/folders", {
+          method: "POST",
+          body: JSON.stringify({ name: data.name, type: data.type }),
+        });
+        setOpenNew(false);
+        refetchFolders();
+        window.dispatchEvent(new CustomEvent("folders:changed"));
+        setToast({
+          message: `${data.type === "space" ? "Space" : "Folder"} ditambahkan`,
+          type: "success",
+        });
+      } catch (err) {
+        setToast({ message: err.message || "Gagal menambah", type: "error" });
+      }
+    };
 
   const confirmDeleteFolder = async () => {
     if (!folderToDelete) return;
@@ -319,43 +328,49 @@ export default function Sidebar() {
       <Dialog open={openNew} onOpenChange={setOpenNew}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>
-              Tambah {newType === "space" ? "Space" : "Folder"}
-            </DialogTitle>
+            <DialogTitle>Tambah Space / Folder</DialogTitle>
             <DialogDescription>
-              {newType === "space"
-                ? "Space mengelompokkan dokumen tingkat tinggi."
-                : "Folder mengelompokkan dokumen di dalam Docs."}
+              Space mengelompokkan dokumen tingkat tinggi, folder mengelompokkan
+              dokumen.
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleCreate} className="space-y-4 py-2">
+          <form
+            onSubmit={handleSubmit(handleCreate)}
+            className="space-y-4 py-2"
+            noValidate
+          >
             <div className="space-y-2">
               <Label htmlFor="folder-name">Nama</Label>
               <Input
                 id="folder-name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder={
-                  newType === "space"
-                    ? "misal: Operations"
-                    : "misal: Q4 Reports"
-                }
-                required
+                placeholder="misal: Q4 Reports"
+                {...register("name")}
               />
+              {errors.name && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.name.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
               <Label>Tipe</Label>
-              <Select value={newType} onValueChange={setNewType}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="space">Space</SelectItem>
-                  <SelectItem value="folder">Folder</SelectItem>
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="type"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="space">Space</SelectItem>
+                      <SelectItem value="folder">Folder</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             <DialogFooter>
@@ -366,8 +381,8 @@ export default function Sidebar() {
               >
                 Batal
               </Button>
-              <Button type="submit" disabled={isCreating}>
-                {isCreating ? "Menyimpan..." : "Simpan"}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? "Menyimpan..." : "Simpan"}
               </Button>
             </DialogFooter>
           </form>

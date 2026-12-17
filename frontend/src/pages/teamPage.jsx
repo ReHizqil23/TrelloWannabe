@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import Toast from "../components/Toast";
 import { useAuth } from "../hooks/useAuth";
 import { useFetch } from "../hooks/useFetch";
@@ -22,6 +25,21 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 
+const memberSchema = z.object({
+  name: z.string().trim().min(2, "Nama minimal 2 karakter"),
+  email: z.string().trim().email("Email tidak valid"),
+  password: z.string().min(6, "Password minimal 6 karakter"),
+  division: z.string(),
+});
+
+const divisions = [
+  "Engineering",
+  "Design",
+  "Product",
+  "Marketing",
+  "Uncategorized",
+];
+
 export default function TeamPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === "Admin";
@@ -32,43 +50,39 @@ export default function TeamPage() {
     error,
     refetch,
   } = useFetch("/api/team");
-
   const [toast, setToast] = useState(null);
-
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [division, setDivision] = useState("Engineering");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(memberSchema),
+    defaultValues: {
+      name: "",
+      email: "",
+      password: "",
+      division: "Engineering",
+    },
+  });
 
   useEffect(() => {
     if (error) setToast({ message: error, type: "error" });
   }, [error]);
 
-  const divisions = [
-    "Engineering",
-    "Design",
-    "Product",
-    "Marketing",
-    "Uncategorized",
-  ];
-
-  const handleAddMember = async (e) => {
-    e.preventDefault();
-    if (!name.trim() || !email.trim() || password.length < 6) return;
-
+  const handleAddMember = async (data) => {
     setIsSubmitting(true);
     try {
       await apiFetch("/api/team", {
         method: "POST",
-        body: JSON.stringify({ name, email, password, division }),
+        body: JSON.stringify(data),
       });
       setOpen(false);
-      setName("");
-      setEmail("");
-      setPassword("");
-      setDivision("Engineering");
+      reset();
       setToast({ message: "Member berhasil ditambahkan", type: "success" });
       refetch();
     } catch (err) {
@@ -106,7 +120,6 @@ export default function TeamPage() {
             Kelola anggota tim dan role mereka.
           </p>
         </div>
-
         {isAdmin && (
           <Button
             onClick={() => setOpen(true)}
@@ -139,7 +152,6 @@ export default function TeamPage() {
               (m) => (m.division || "Uncategorized") === div,
             );
             if (membersInDivision.length === 0) return null;
-
             return (
               <div key={div}>
                 <h2 className="text-lg font-bold text-gray-700 mb-4 pb-2 border-b border-gray-200">
@@ -152,7 +164,6 @@ export default function TeamPage() {
                         ? "Admin"
                         : "Member";
                     const isSelf = member.id === user?.id;
-
                     return (
                       <div
                         key={member.id}
@@ -176,18 +187,12 @@ export default function TeamPage() {
                             </p>
                           </div>
                         </div>
-
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded ${
-                              normalizedRole === "Admin"
-                                ? "bg-red-100 text-red-600"
-                                : "bg-[#7b68ee]/10 text-[#7b68ee]"
-                            }`}
+                            className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded ${normalizedRole === "Admin" ? "bg-red-100 text-red-600" : "bg-[#7b68ee]/10 text-[#7b68ee]"}`}
                           >
                             {member.role}
                           </span>
-
                           {isAdmin && (
                             <Select
                               value={normalizedRole}
@@ -213,7 +218,6 @@ export default function TeamPage() {
               </div>
             );
           })}
-
           {members.length === 0 && (
             <div className="text-center py-12 text-gray-500 border-2 border-dashed border-gray-300 rounded-xl">
               Belum ada anggota tim.
@@ -222,7 +226,6 @@ export default function TeamPage() {
         </div>
       )}
 
-      {/* Dialog tambah member */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -232,16 +235,23 @@ export default function TeamPage() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleAddMember} className="space-y-4 py-2">
+          <form
+            onSubmit={handleSubmit(handleAddMember)}
+            className="space-y-4 py-2"
+            noValidate
+          >
             <div className="space-y-2">
               <Label htmlFor="member-name">Nama Lengkap</Label>
               <Input
                 id="member-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
                 placeholder="Budi Santoso"
-                required
+                {...register("name")}
               />
+              {errors.name && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.name.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -249,11 +259,14 @@ export default function TeamPage() {
               <Input
                 id="member-email"
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 placeholder="budi@kampus.ac.id"
-                required
+                {...register("email")}
               />
+              {errors.email && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.email.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -261,28 +274,36 @@ export default function TeamPage() {
               <Input
                 id="member-password"
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimal 6 karakter"
-                minLength={6}
-                required
+                {...register("password")}
               />
+              {errors.password && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
               <Label>Divisi</Label>
-              <Select value={division} onValueChange={setDivision}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {divisions.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Controller
+                control={control}
+                name="division"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {divisions.map((d) => (
+                        <SelectItem key={d} value={d}>
+                          {d}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             </div>
 
             <DialogFooter>
