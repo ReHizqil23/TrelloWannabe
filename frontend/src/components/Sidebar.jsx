@@ -21,13 +21,13 @@ export default function Sidebar() {
   }
 
   const navItems = [
-    { id: 1, label: 'Home', to: '/' },
-    { id: 2, label: 'Tasks', to: '/tasks' },
-    { id: 3, label: 'Dashboards', to: '/dashboards' },
-    { id: 5, label: 'Chat', to: '/chat' },
-    { id: 6, label: 'Goals', to: '/goals' },
-    { id: 7, label: 'Whiteboards', to: '/whiteboards' },
-    { id: 8, label: 'Team', to: '/team' },
+    
+    { id: 1, label: 'Tasks', to: '/tasks' },
+    { id: 2, label: 'Dashboards', to: '/dashboards' },
+    { id: 3, label: 'Chat', to: '/chat' },
+    { id: 4, label: 'Goals', to: '/goals' },
+    { id: 5, label: 'Whiteboards', to: '/whiteboards' },
+    { id: 6, label: 'Team', to: '/team' },
   ];
 
   return (
@@ -40,7 +40,7 @@ export default function Sidebar() {
       </Link>
 
       <nav className="flex flex-col gap-1 px-4 pb-4 text-[15px] text-[#3d424a]">
-        {navItems.slice(0, 3).map((item) => (
+        {navItems.slice(0, 2).map((item) => (
           <Link key={item.id} to={item.to} className={`flex items-center gap-3 px-2 py-2 rounded-lg transition-colors hover:text-[#7b68ee] ${currentPath === item.to ? 'font-bold text-[#7b68ee] bg-[#ece9ff]' : ''}`}>
             {item.label}
           </Link>
@@ -66,7 +66,7 @@ export default function Sidebar() {
               <div>
                 <p className="text-xs font-bold text-gray-400 mb-2 uppercase tracking-wider">Spaces</p>
                 <ul className="space-y-1 text-gray-600">
-                  <li><Link to="/docs" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="text-gray-400">•</span> Everything</Link></li>
+                  <li><Link to="/docs" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="text-gray-400"></span> Everything</Link></li>
                   <li><Link to="/docs/development" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="w-4 h-4 bg-purple-500 text-white rounded text-[9px] flex items-center justify-center font-bold">D</span> Development</Link></li>
                   <li><Link to="/docs/marketing" className="hover:text-[#7b68ee] flex items-center gap-2"><span className="w-4 h-4 bg-yellow-500 text-white rounded text-[9px] flex items-center justify-center font-bold">M</span> Marketing</Link></li>
                 </ul>
@@ -83,7 +83,7 @@ export default function Sidebar() {
           )}
         </div>
 
-        {navItems.slice(3).map((item) => (
+        {navItems.slice(2).map((item) => (
           <Link key={item.id} to={item.to} className={`flex items-center gap-3 px-2 py-2 rounded-lg transition-colors hover:text-[#7b68ee] ${currentPath === item.to ? 'font-bold text-[#7b68ee] bg-[#ece9ff]' : ''}`}>
             {item.label}
           </Link>

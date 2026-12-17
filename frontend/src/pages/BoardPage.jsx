@@ -143,236 +143,236 @@ export default function BoardPage() {
 
   const firstColumnId = columns[0]?.id;
 
-  return (
-    <div className="h-full flex flex-col p-8 w-full relative">
-      <header className="mb-6 flex items-center justify-between">
-        <div>
-          <Link
-            to="/tasks"
-            className="text-sm text-[#7b68ee] font-bold hover:underline mb-2 inline-block"
-          >
-            &larr; Kembali ke Workspaces
-          </Link>
-          <h1 className="text-2xl font-bold text-gray-800">Kanban Board</h1>
-        </div>
-      </header>
+    return (
+      <div className="h-full flex flex-col p-4 sm:p-8 w-full relative">
+        <header className="mb-6 flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+          <div>
+            <Link
+              to="/tasks"
+              className="text-sm text-[#7b68ee] font-bold hover:underline mb-2 inline-block"
+            >
+              &larr; Kembali ke Workspaces
+            </Link>
+            <h1 className="text-2xl font-bold text-gray-800">Kanban Board</h1>
+          </div>
+        </header>
 
-      {/* AREA KOLOM */}
-      <div className="flex gap-6 overflow-x-auto items-start pb-4 flex-1">
-        {columns.map((col) => (
-          <div
-            key={col.id}
-            className="bg-gray-100 rounded-xl w-80 shrink-0 flex flex-col max-h-full"
-          >
-            <div className="p-4 flex items-center justify-between border-b border-gray-200">
-              <h2 className="font-bold text-gray-700 uppercase tracking-wider text-sm">
-                {col.name}
-              </h2>
-              <span className="bg-gray-200 text-gray-600 text-xs font-bold px-2 py-1 rounded-full">
-                {tasks.filter((t) => t.column_id === col.id).length}
-              </span>
-            </div>
+        {/* AREA KOLOM */}
+        <div className="flex flex-col xl:flex-row gap-4 xl:gap-6 xl:overflow-x-auto items-stretch xl:items-start pb-4 flex-1">
+          {columns.map((col) => (
+            <div
+              key={col.id}
+              className="bg-gray-100 rounded-xl w-full xl:w-80 xl:shrink-0 flex flex-col max-h-full"
+            >
+              <div className="p-4 flex items-center justify-between border-b border-gray-200">
+                <h2 className="font-bold text-gray-700 uppercase tracking-wider text-sm">
+                  {col.name}
+                </h2>
+                <span className="bg-gray-200 text-gray-600 text-xs font-bold px-2 py-1 rounded-full">
+                  {tasks.filter((t) => t.column_id === col.id).length}
+                </span>
+              </div>
 
-            <div className="p-3 flex-1 overflow-y-auto space-y-3 min-h-[150px]">
-              {tasks
-                .filter((t) => t.column_id === col.id)
-                .map((task) => (
-                  <div
-                    key={task.id}
-                    onClick={() => handleOpenModal(task)}
-                    className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer relative group"
-                  >
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setTaskToDelete(task.id);
-                      }}
-                      className="absolute top-2 right-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
-                      title="Hapus Tugas"
+              <div className="p-3 flex-1 overflow-y-auto space-y-3 min-h-[150px]">
+                {tasks
+                  .filter((t) => t.column_id === col.id)
+                  .map((task) => (
+                    <div
+                      key={task.id}
+                      onClick={() => handleOpenModal(task)}
+                      className="bg-white p-4 rounded-lg shadow-sm border border-gray-200 hover:shadow-md transition-shadow cursor-pointer relative group min-w-0"
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-4 w-4"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setTaskToDelete(task.id);
+                        }}
+                        className="absolute top-2 right-2 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity p-1"
+                        title="Hapus Tugas"
                       >
-                        <path
-                          fillRule="evenodd"
-                          d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </button>
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          className="h-4 w-4"
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </button>
 
-                    <span className="text-[10px] font-bold text-orange-500 bg-orange-50 px-2 py-1 rounded">
-                      {task.priority}
-                    </span>
-                    <h3 className="font-bold text-gray-800 mt-2 text-sm pr-6">
-                      {task.title}
-                    </h3>
+                      <span className="text-[10px] font-bold text-orange-500 bg-orange-50 px-2 py-1 rounded">
+                        {task.priority}
+                      </span>
+                      <h3 className="font-bold text-gray-800 mt-2 text-sm pr-6 break-words">
+                        {task.title}
+                      </h3>
 
-                    {/* Dropdown pindah kolom */}
-                    <select
-                      value={task.column_id}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={(e) =>
-                        handleMoveTask(task.id, Number(e.target.value))
-                      }
-                      className="mt-2 w-full text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-white outline-none focus:border-[#7b68ee]"
-                      title="Pindah kolom"
-                    >
-                      {columns.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
-            </div>
-
-            {/* Add task hanya di kolom pertama */}
-            <div className="p-3 border-t border-gray-200">
-              {col.id === firstColumnId ? (
-                addingTaskColumnId === col.id ? (
-                  <form
-                    onSubmit={(e) => handleSaveNewTask(e, col.id)}
-                    className="flex flex-col gap-2"
-                  >
-                    <Input
-                      type="text"
-                      autoFocus
-                      placeholder="Judul tugas..."
-                      value={newTaskTitle}
-                      onChange={(e) => setNewTaskTitle(e.target.value)}
-                    />
-                    <div className="flex gap-2">
-                      <Button type="submit" size="sm">
-                        Simpan
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setAddingTaskColumnId(null)}
+                      {/* Dropdown pindah kolom */}
+                      <select
+                        value={task.column_id}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          handleMoveTask(task.id, Number(e.target.value))
+                        }
+                        className="mt-2 w-full text-[10px] border border-gray-200 rounded px-1 py-0.5 bg-white outline-none focus:border-[#7b68ee]"
+                        title="Pindah kolom"
                       >
-                        Batal
-                      </Button>
+                        {columns.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                  </form>
+                  ))}
+              </div>
+
+              {/* Add task hanya di kolom pertama */}
+              <div className="p-3 border-t border-gray-200">
+                {col.id === firstColumnId ? (
+                  addingTaskColumnId === col.id ? (
+                    <form
+                      onSubmit={(e) => handleSaveNewTask(e, col.id)}
+                      className="flex flex-col gap-2"
+                    >
+                      <Input
+                        type="text"
+                        autoFocus
+                        placeholder="Judul tugas..."
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                      />
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm">
+                          Simpan
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setAddingTaskColumnId(null)}
+                        >
+                          Batal
+                        </Button>
+                      </div>
+                    </form>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      onClick={() => setAddingTaskColumnId(col.id)}
+                      className="w-full justify-start text-gray-500"
+                    >
+                      + Add Task
+                    </Button>
+                  )
                 ) : (
-                  <Button
-                    variant="ghost"
-                    onClick={() => setAddingTaskColumnId(col.id)}
-                    className="w-full justify-start text-gray-500"
-                  >
-                    + Add Task
-                  </Button>
-                )
-              ) : (
-                <p className="text-[11px] text-gray-400 italic px-2 py-1">
-                  Pindahkan task dari Issues
-                </p>
-              )}
+                  <p className="text-[11px] text-gray-400 italic px-2 py-1">
+                    Pindahkan task dari Issues
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      {/* Modal detail tugas */}
-      <Dialog
-        open={!!selectedTask}
-        onOpenChange={(open) => {
-          if (!open) setSelectedTask(null);
-        }}
-      >
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Detail Tugas</DialogTitle>
-            <DialogDescription>
-              Ubah detail tugas di bawah ini.
-            </DialogDescription>
-          </DialogHeader>
+        {/* Modal detail tugas */}
+        <Dialog
+          open={!!selectedTask}
+          onOpenChange={(open) => {
+            if (!open) setSelectedTask(null);
+          }}
+        >
+          <DialogContent className="max-w-lg">
+            <DialogHeader>
+              <DialogTitle>Detail Tugas</DialogTitle>
+              <DialogDescription>
+                Ubah detail tugas di bawah ini.
+              </DialogDescription>
+            </DialogHeader>
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-2">
-              <Label htmlFor="edit-title">Judul Tugas</Label>
-              <Input
-                id="edit-title"
-                value={editTitle}
-                onChange={(e) => setEditTitle(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="edit-desc">Deskripsi</Label>
-              <Textarea
-                id="edit-desc"
-                rows={4}
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                placeholder="Tambahkan deskripsi..."
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-4 py-2">
               <div className="space-y-2">
-                <Label>Prioritas</Label>
-                <Select value={editPriority} onValueChange={setEditPriority}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Low">Low</SelectItem>
-                    <SelectItem value="Medium">Medium</SelectItem>
-                    <SelectItem value="High">High</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="edit-title">Judul Tugas</Label>
+                <Input
+                  id="edit-title"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                />
               </div>
 
               <div className="space-y-2">
-                <Label>Terkait Goal</Label>
-                <Select value={editGoalId} onValueChange={setEditGoalId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Tanpa Goal" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">Tanpa Goal</SelectItem>
-                    {goalsList.map((goal) => (
-                      <SelectItem key={goal.id} value={String(goal.id)}>
-                        {goal.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="edit-desc">Deskripsi</Label>
+                <Textarea
+                  id="edit-desc"
+                  rows={4}
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  placeholder="Tambahkan deskripsi..."
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Prioritas</Label>
+                  <Select value={editPriority} onValueChange={setEditPriority}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Low">Low</SelectItem>
+                      <SelectItem value="Medium">Medium</SelectItem>
+                      <SelectItem value="High">High</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Terkait Goal</Label>
+                  <Select value={editGoalId} onValueChange={setEditGoalId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Tanpa Goal" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Tanpa Goal</SelectItem>
+                      {goalsList.map((goal) => (
+                        <SelectItem key={goal.id} value={String(goal.id)}>
+                          {goal.title}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
             </div>
-          </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setSelectedTask(null)}>
-              Batal
-            </Button>
-            <Button onClick={handleSaveTask}>Simpan Perubahan</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setSelectedTask(null)}>
+                Batal
+              </Button>
+              <Button onClick={handleSaveTask}>Simpan Perubahan</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-      <ConfirmModal
-        isOpen={taskToDelete !== null}
-        title="Hapus Tugas"
-        message="Apakah kamu yakin ingin menghapus tugas ini? Tindakan ini tidak dapat dibatalkan."
-        onConfirm={confirmDeleteTask}
-        onCancel={() => setTaskToDelete(null)}
-      />
-
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
+        <ConfirmModal
+          isOpen={taskToDelete !== null}
+          title="Hapus Tugas"
+          message="Apakah kamu yakin ingin menghapus tugas ini? Tindakan ini tidak dapat dibatalkan."
+          onConfirm={confirmDeleteTask}
+          onCancel={() => setTaskToDelete(null)}
         />
-      )}
-    </div>
-  );
+
+        {toast && (
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            onClose={() => setToast(null)}
+          />
+        )}
+      </div>
+    );
 }

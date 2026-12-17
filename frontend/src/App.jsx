@@ -6,7 +6,6 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 
 //pages
-import LandingPage from "./pages/LandingPage";
 import TasksPage from "./pages/TasksPage";
 import DashboardsPage from "./pages/DashboardsPage";
 import ChatPage from "./pages/ChatPage";
@@ -17,7 +16,7 @@ import TeamPage from "./pages/teamPage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import BoardPage from './pages/BoardPage';
-
+import HomeRedirect from "./components/HomeRedirect";
 
 
 export default function App() {
@@ -26,7 +25,7 @@ export default function App() {
     <Router>
       <Routes>
 
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage/>} />
 
