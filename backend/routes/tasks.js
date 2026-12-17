@@ -9,15 +9,19 @@ import {
 
 const router = express.Router();
 
-// GET semua task yang boleh dilihat user (untuk dashboard)
+// GET semua task yang bisa dilihat user (dashboard)
 router.get("/", async (req, res) => {
   const userId = req.user.id;
   try {
     const result = await pool.query(
-      `SELECT tasks.*, columns.name AS column_name
+      `SELECT tasks.*, columns.name AS column_name,
+              a.name AS assignee_name, a.avatar AS assignee_avatar,
+              r.name AS reviewer_name, r.avatar AS reviewer_avatar
        FROM tasks
        JOIN columns ON tasks.column_id = columns.id
        JOIN boards ON columns.board_id = boards.id
+       LEFT JOIN users a ON tasks.assignee_id = a.id
+       LEFT JOIN users r ON tasks.reviewer_id = r.id
        WHERE boards.owner_id = $1
           OR boards.id IN (SELECT board_id FROM board_members WHERE user_id = $1)
        ORDER BY tasks.id ASC`,
@@ -38,9 +42,13 @@ router.get(
     const boardId = req.params.boardId;
     try {
       const result = await pool.query(
-        `SELECT tasks.*, columns.name AS column_name
+        `SELECT tasks.*, columns.name AS column_name,
+              a.name AS assignee_name, a.avatar AS assignee_avatar,
+              r.name AS reviewer_name, r.avatar AS reviewer_avatar
        FROM tasks
        JOIN columns ON tasks.column_id = columns.id
+       LEFT JOIN users a ON tasks.assignee_id = a.id
+       LEFT JOIN users r ON tasks.reviewer_id = r.id
        WHERE columns.board_id = $1
        ORDER BY tasks.id ASC`,
         [boardId],
@@ -53,10 +61,10 @@ router.get(
   },
 );
 
-// POST task baru (hanya di board yang user punya akses)
+// POST task baru (hanya di kolom board yang user punya akses)
 router.post("/", async (req, res) => {
-  const { column_id, title, priority, goal_id } = req.body;
-
+  const { column_id, title, priority, goal_id, assignee_id, reviewer_id } =
+    req.body;
   try {
     if (!column_id || !title?.trim()) {
       return res
@@ -65,17 +73,52 @@ router.post("/", async (req, res) => {
     }
 
     const boardId = await getBoardIdFromColumn(column_id);
-    if (!boardId) {
+    if (!boardId)
       return res.status(404).json({ message: "Column tidak ditemukan" });
-    }
     if (!(await userHasBoardAccess(req.user.id, boardId))) {
       return res.status(403).json({ message: "Akses board ditolak" });
     }
 
-    const result = await pool.query(
-      "INSERT INTO tasks (column_id, title, priority, goal_id) VALUES ($1, $2, $3, $4) RETURNING *",
-      [column_id, title, priority || "Medium", goal_id || null],
-    );
+    if (assignee_id) {
+      const ok = await userHasBoardAccess(assignee_id, boardId);
+      if (!ok)
+        return res
+          .status(400)
+          .json({ message: "Assignee harus member board ini" });
+    }
+    if (reviewer_id) {
+      const ok = await userHasBoardAccess(reviewer_id, boardId);
+      if (!ok)
+        return res
+          .status(400)
+          .json({ message: "Reviewer harus member board ini" });
+    }
+
+      const result = await pool.query(
+      `INSERT INTO tasks (column_id, title, priority, goal_id, assignee_id, reviewer_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+          [
+            column_id,
+            title,
+            priority || "Medium",
+            goal_id || null,
+            assignee_id || null,
+            reviewer_id || null,
+          ],
+        );
+
+      const task = await pool.query(
+      `SELECT tasks.*, columns.name AS column_name,
+              a.name AS assignee_name, a.avatar AS assignee_avatar,
+              r.name AS reviewer_name, r.avatar AS reviewer_avatar
+       FROM tasks
+       JOIN columns ON tasks.column_id = columns.id
+       LEFT JOIN users a ON tasks.assignee_id = a.id
+       LEFT JOIN users r ON tasks.reviewer_id = r.id
+       WHERE tasks.id = $1`,
+          [result.rows[0].id],
+        );
+
     res
       .status(201)
       .json({ message: "Task berhasil ditambahkan", data: result.rows[0] });
@@ -85,19 +128,16 @@ router.post("/", async (req, res) => {
   }
 });
 
-// DELETE task
+// DELETE
 router.delete("/:id", async (req, res) => {
   const { id } = req.params;
-
   try {
     const boardId = await getBoardIdFromTask(id);
-    if (!boardId) {
+    if (!boardId)
       return res.status(404).json({ message: "Task tidak ditemukan" });
-    }
     if (!(await userHasBoardAccess(req.user.id, boardId))) {
       return res.status(403).json({ message: "Akses board ditolak" });
     }
-
     await pool.query("DELETE FROM tasks WHERE id = $1", [id]);
     res.status(200).json({ message: "Task berhasil dihapus" });
   } catch (error) {
@@ -106,10 +146,19 @@ router.delete("/:id", async (req, res) => {
   }
 });
 
-// PUT task (update detail + pindah kolom)
-router.put("/:id", async (req, res) => {
+// PUT dynamic (partial update, termasuk assignee/reviewer)
+
+router.put('/:id', async (req, res) => {
   const { id } = req.params;
-  const { title, description, priority, goal_id, column_id } = req.body;
+  const {
+    title,
+    description,
+    priority,
+    goal_id,
+    column_id,
+    assignee_id,
+    reviewer_id,
+  } = req.body;
 
   try {
     const boardId = await getBoardIdFromTask(id);
@@ -120,13 +169,10 @@ router.put("/:id", async (req, res) => {
       return res.status(403).json({ message: "Akses board ditolak" });
     }
 
-    // kalau column_id dikirim, pastikan masih di board yang sama
     if (column_id !== undefined && column_id !== null) {
       const columnBoardId = await getBoardIdFromColumn(column_id);
       if (!columnBoardId) {
-        return res
-          .status(404)
-          .json({ message: "Column tujuan tidak ditemukan" });
+        return res.status(404).json({ message: "Column tujuan tidak ditemukan" });
       }
       if (columnBoardId !== boardId) {
         return res
@@ -135,27 +181,87 @@ router.put("/:id", async (req, res) => {
       }
     }
 
-    const result = await pool.query(
-      `UPDATE tasks
-       SET title = COALESCE($1, title),
-           description = COALESCE($2, description),
-           priority = COALESCE($3, priority),
-           goal_id = $4,
-           column_id = COALESCE($5, column_id)
-       WHERE id = $6 RETURNING *`,
-      [
-        title ?? null,
-        description ?? null,
-        priority ?? null,
-        goal_id || null,
-        column_id ?? null,
-        id,
-      ],
+    if (assignee_id !== undefined && assignee_id !== null) {
+      const ok = await userHasBoardAccess(assignee_id, boardId);
+      if (!ok) {
+        return res
+          .status(400)
+          .json({ message: "Assignee harus member board ini" });
+      }
+    }
+    if (reviewer_id !== undefined && reviewer_id !== null) {
+      const ok = await userHasBoardAccess(reviewer_id, boardId);
+      if (!ok) {
+        return res
+          .status(400)
+          .json({ message: "Reviewer harus member board ini" });
+      }
+    }
+
+    const updates = [];
+    const values = [];
+    let i = 1;
+
+    if (title !== undefined) {
+      updates.push(`title = $${i++}`);
+      values.push(title);
+    }
+    if (description !== undefined) {
+      updates.push(`description = $${i++}`);
+      values.push(description);
+    }
+    if (priority !== undefined) {
+      updates.push(`priority = $${i++}`);
+      values.push(priority);
+    }
+    if (goal_id !== undefined) {
+      updates.push(`goal_id = $${i++}`);
+      values.push(goal_id);
+    }
+    if (column_id !== undefined) {
+      updates.push(`column_id = $${i++}`);
+      values.push(column_id);
+    }
+    if (assignee_id !== undefined) {
+      updates.push(`assignee_id = $${i++}`);
+      values.push(assignee_id);
+    }
+    if (reviewer_id !== undefined) {
+      updates.push(`reviewer_id = $${i++}`);
+      values.push(reviewer_id);
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ message: "Tidak ada perubahan" });
+    }
+
+    values.push(id);
+
+    const updateResult = await pool.query(
+      `UPDATE tasks SET ${updates.join(", ")} WHERE id = $${i} RETURNING id`,
+      values
     );
 
-    res
-      .status(200)
-      .json({ message: "Task berhasil diupdate", data: result.rows[0] });
+    if (updateResult.rowCount === 0) {
+      return res.status(404).json({ message: "Task tidak ditemukan" });
+    }
+
+    const task = await pool.query(
+      `SELECT tasks.*, columns.name AS column_name,
+              a.name AS assignee_name, a.avatar AS assignee_avatar,
+              r.name AS reviewer_name, r.avatar AS reviewer_avatar
+       FROM tasks
+       JOIN columns ON tasks.column_id = columns.id
+       LEFT JOIN users a ON tasks.assignee_id = a.id
+       LEFT JOIN users r ON tasks.reviewer_id = r.id
+       WHERE tasks.id = $1`,
+      [id]
+    );
+
+    res.status(200).json({
+      message: "Task berhasil diupdate",
+      data: task.rows[0],
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: "Gagal mengupdate task" });

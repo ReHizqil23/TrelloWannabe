@@ -30,13 +30,19 @@ router.get("/:id/members", async (req, res) => {
     if (!(await userHasBoardAccess(req.user.id, boardId))) {
       return res.status(403).json({ message: "Akses board ditolak" });
     }
+
     const result = await pool.query(
-      `SELECT u.id, u.name, u.email, u.role, u.division, u.avatar
-       FROM board_members bm
-       JOIN users u ON u.id = bm.user_id
-       WHERE bm.board_id = $1`,
+      `SELECT DISTINCT u.id, u.name, u.email, u.role, u.division, u.avatar
+       FROM users u
+       WHERE u.id IN (
+         SELECT bm.user_id FROM board_members bm WHERE bm.board_id = $1
+         UNION
+         SELECT owner_id FROM boards WHERE id = $1
+       )
+       ORDER BY u.name ASC`,
       [boardId],
     );
+
     res.json(result.rows);
   } catch (error) {
     console.error(error);
