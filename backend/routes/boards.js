@@ -110,6 +110,11 @@ router.delete("/:id/members/:userId", async (req, res) => {
 
 // Buat board baru + auto kolom + auto owner jadi member
 router.post("/", async (req, res) => {
+  if (req.user.role !== "Admin") {
+    return res
+      .status(403)
+      .json({ message: "Hanya Admin yang bisa membuat board" });
+  }
   const { name } = req.body;
   const ownerId = req.user.id;
 

@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 
 export default function TasksPage() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "Admin";
 
   const {
     data: boards = [],
@@ -28,17 +29,19 @@ export default function TasksPage() {
     e.preventDefault();
     if (newBoardName.trim() === "") return;
 
-    const payload = { name: newBoardName };
-
     try {
       const result = await apiFetch("/api/boards", {
         method: "POST",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ name: newBoardName }),
       });
       setBoards([...boards, result.data]);
       setNewBoardName("");
+      setToast({ message: "Board berhasil dibuat", type: "success" });
     } catch (err) {
-      setToast({ message: err.message, type: "error" });
+      setToast({
+        message: err.message || "Gagal membuat board",
+        type: "error",
+      });
     }
   };
 
@@ -48,22 +51,30 @@ export default function TasksPage() {
         <div>
           <h1 className="text-2xl font-bold text-gray-800">Your Workspaces</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Pilih papan project atau buat yang baru.
+            {isAdmin
+              ? "Buat papan project dan assign member."
+              : "Papan project yang di-assign ke kamu."}
           </p>
         </div>
 
-        {/* FORM TAMBAH BOARD BARU */}
-        <form onSubmit={handleAddBoard} className="flex gap-2">
-          <Input
-            type="text"
-            value={newBoardName}
-            onChange={(e) => setNewBoardName(e.target.value)}
-            placeholder="Nama Board Baru (ex: Skripsi)"
-            className="w-64"
-            required
-          />
-          <Button type="submit">+ Create Board</Button>
-        </form>
+        {isAdmin && (
+          <form onSubmit={handleAddBoard} className="flex items-center gap-2">
+            <Input
+              type="text"
+              value={newBoardName}
+              onChange={(e) => setNewBoardName(e.target.value)}
+              placeholder="Nama Board Baru (ex: Skripsi)"
+              className="w-64"
+              required
+            />
+            <Button
+              type="submit"
+              className="bg-[#7b68ee] hover:bg-[#6a58d8] text-white"
+            >
+              + Create Board
+            </Button>
+          </form>
+        )}
       </header>
 
       {isLoading && (
@@ -71,38 +82,43 @@ export default function TasksPage() {
           Memuat daftar board...
         </p>
       )}
+
       {error && (
         <div className="bg-red-100 text-red-700 p-3 rounded mb-4">
           Error: {error}
         </div>
       )}
 
-      {/* GRID BOARD */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {boards.map((board) => (
-          <Link
-            key={board.id}
-            to={`/tasks/${board.id}`} //route untuk lihat board
-            className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-[#7b68ee] transition-all cursor-pointer block"
-          >
-            <h2 className="text-xl font-bold text-[#2a2e34] mb-2">
-              {board.name}
-            </h2>
-            <div className="w-full h-24 bg-gradient-to-br from-gray-50 to-gray-200 rounded-lg flex items-center justify-center text-gray-400 border border-gray-100">
-              Kanban Board
-            </div>
-            <p className="text-xs text-gray-500 mt-4">
-              Owner ID: {board.owner_id}
-            </p>
-          </Link>
-        ))}
+      {!isLoading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {boards.map((board) => (
+            <Link
+              key={board.id}
+              to={`/tasks/${board.id}`}
+              className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md hover:border-[#7b68ee] transition-all cursor-pointer block"
+            >
+              <h2 className="text-xl font-bold text-[#2a2e34] mb-2">
+                {board.name}
+              </h2>
+              <div className="w-full h-24 bg-gradient-to-br from-gray-50 to-gray-200 rounded-lg flex items-center justify-center text-gray-400 border border-gray-100">
+                Kanban Board
+              </div>
+              <p className="text-xs text-gray-500 mt-4">
+                Owner ID: {board.owner_id}
+              </p>
+            </Link>
+          ))}
 
-        {boards.length === 0 && !isLoading && (
-          <div className="col-span-3 text-center py-12 text-gray-500 border-2 border-dashed border-gray-300 rounded-xl">
-            Belum ada Board. Silakan buat Board baru di atas.
-          </div>
-        )}
-      </div>
+          {boards.length === 0 && (
+            <div className="col-span-1 md:col-span-2 lg:col-span-3 text-center py-12 text-gray-500 border-2 border-dashed border-gray-300 rounded-xl">
+              {isAdmin
+                ? "Belum ada Board. Silakan buat Board baru di atas."
+                : "Kamu belum di-assign ke board mana pun. Hubungi Admin/PM."}
+            </div>
+          )}
+        </div>
+      )}
+
       {toast && (
         <Toast
           message={toast.message}
