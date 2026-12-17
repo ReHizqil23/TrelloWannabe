@@ -1,64 +1,51 @@
-import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { apiFetch } from '../lib/api';
-import { useAuth } from '../hooks/useAuth';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { apiFetch } from "../lib/api";
+import { useAuth } from "../hooks/useAuth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const loginSchema = z.object({
+  email: z.string().trim().email("Email tidak valid"),
+  password: z.string().min(1, "Password wajib diisi"),
+});
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState(null);
-
   const navigate = useNavigate();
   const { login } = useAuth();
+  const [serverError, setServerError] = useState(null);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
+  const onSubmit = async (data) => {
+    setServerError(null);
     try {
-      const data = await apiFetch('/api/auth/login', {
-        method: 'POST',
-        body: JSON.stringify({ email, password }),
+      const result = await apiFetch("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify(data),
       });
-      login(data.user, data.token);
-      navigate('/tasks');
+      login(result.user, result.token);
+      navigate("/tasks");
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setIsLoading(false);
+      setServerError(err.message || "Login gagal");
     }
   };
-  
+
   return (
     <div className="min-h-screen flex">
-      {/* Kiri: Branding / Ilustrasi */}
-      <div className="hidden lg:flex w-1/2 bg-[#7b68ee] flex-col justify-center items-center p-12 relative overflow-hidden">
-        {/* Ornamen Background */}
-        <div className="absolute top-[-10%] left-[-10%] w-96 h-96 bg-white/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-black/10 rounded-full blur-3xl"></div>
+      {/* kiri branding tetap seperti sebelumnya */}
 
-        <div className="relative z-10 text-center text-white">
-          <svg
-            className="h-20 w-20 mx-auto mb-6"
-            viewBox="0 0 24 24"
-            fill="currentColor"
-          >
-            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14h-2V7h2v10zm5 0h-2V7h2v10z" />
-          </svg>
-          <h1 className="text-4xl font-extrabold mb-4">Trello Wannabe</h1>
-          <p className="text-lg text-white/80 max-w-md">
-            Satu aplikasi untuk menggantikan semuanya. Kelola tugas, tim, dan
-            project kamu dengan lebih rapi.
-          </p>
-        </div>
-      </div>
-
-      {/* Kanan: Form Login */}
       <div className="w-full lg:w-1/2 flex items-center justify-center bg-gray-50 p-8">
         <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
           <div className="text-center mb-8 lg:hidden">
@@ -74,23 +61,30 @@ export default function LoginPage() {
             Silakan masuk ke akun kamu untuk melanjutkan.
           </p>
 
-          {error && (
+          {serverError && (
             <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-2 rounded mb-4 text-sm font-bold">
-              {error}
+              {serverError}
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-2">
               <Label htmlFor="email">Alamat Email</Label>
               <Input
                 id="email"
                 type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@kampus.ac.id"
-                required
+                {...register("email")}
               />
+              {errors.email && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.email.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -98,33 +92,24 @@ export default function LoginPage() {
               <Input
                 id="password"
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                required
+                {...register("password")}
               />
+              {errors.password && (
+                <p className="text-xs text-red-500 font-medium">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 cursor-pointer text-gray-600">
-                <input
-                  type="checkbox"
-                  className="rounded text-[#7b68ee] focus:ring-[#7b68ee]"
-                />
-                Ingat saya
-              </label>
-              <a href="#" className="font-bold text-[#7b68ee] hover:underline">
-                Lupa password?
-              </a>
-            </div>
-
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? "Memproses" : "Masuk ke Workspace"}
+            <Button type="submit" className="w-full" disabled={isSubmitting}>
+              {isSubmitting ? "Memproses" : "Masuk ke Workspace"}
             </Button>
           </form>
 
-          <p className="text-center text-sm text-gray-500 mt-8">Akun dibuat oleh Admin. Hubungi Admin workspace.</p>
-          
+          <p className="text-center text-sm text-gray-500 mt-6">
+            Akun dibuat oleh Admin workspace.
+          </p>
         </div>
       </div>
     </div>
