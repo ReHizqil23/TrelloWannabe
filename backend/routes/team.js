@@ -1,6 +1,8 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import pool from "../db.js";
+import { validate } from "../middleware/validate.js";
+import { createMemberSchema, updateRoleSchema } from "../schemas/index.js";
 
 const router = express.Router();
 
@@ -25,7 +27,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST /api/team — admin membuat akun member
-router.post("/", requireAdmin, async (req, res) => {
+router.post("/", requireAdmin, validate(createMemberSchema), async (req, res) => {
   const { name, email, password, division } = req.body;
 
   try {
@@ -65,7 +67,7 @@ router.post("/", requireAdmin, async (req, res) => {
 });
 
 // PUT /api/team/:id/role — promote/demote
-router.put("/:id/role", requireAdmin, async (req, res) => {
+router.put("/:id/role", requireAdmin, validate(updateRoleSchema), async (req, res) => {
   const targetId = Number(req.params.id);
   const { role } = req.body;
 

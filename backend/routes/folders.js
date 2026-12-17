@@ -1,5 +1,7 @@
 import express from "express";
 import pool from "../db.js";
+import { validate } from "../middleware/validate.js";
+import { createFolderSchema } from "../schemas/index.js";
 
 const router = express.Router();
 
@@ -23,7 +25,7 @@ router.get("/", async (req, res) => {
 });
 
 // POST folder baru (admin)
-router.post("/", requireAdmin, async (req, res) => {
+router.post("/", requireAdmin, validate(createFolderSchema), async (req, res) => {
   const { name, type = "folder" } = req.body;
   if (!name?.trim())
     return res.status(400).json({ message: "Nama wajib diisi" });

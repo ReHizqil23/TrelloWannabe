@@ -1,6 +1,8 @@
 import express from "express";
 import pool from "../db.js";
 import { userHasBoardAccess, isBoardOwner } from "../middleware/boardAccess.js";
+import { validate } from "../middleware/validate.js";
+import { createBoardSchema, addBoardMemberSchema } from "../schemas/index.js";
 
 const router = express.Router();
 
@@ -51,7 +53,7 @@ router.get("/:id/members", async (req, res) => {
 });
 
 // Tambah member (hanya owner / Admin)
-router.post("/:id/members", async (req, res) => {
+router.post("/:id/members", validate(createBoardSchema), async (req, res) => {
   const boardId = req.params.id;
   const { user_id } = req.body;
 
@@ -115,7 +117,7 @@ router.delete("/:id/members/:userId", async (req, res) => {
 });
 
 // Buat board baru + auto kolom + auto owner jadi member
-router.post("/", async (req, res) => {
+router.post("/", validate(createBoardSchema), async (req, res) => {
   if (req.user.role !== "Admin") {
     return res
       .status(403)

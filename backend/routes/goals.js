@@ -1,5 +1,7 @@
 import express from 'express';
 import pool from '../db.js';
+import { validate } from "../middleware/validate.js";
+import { createGoalSchema } from "../schemas/index.js";
 
 const router = express.Router();
 
@@ -28,12 +30,12 @@ router.get('/', async (req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
+router.post("/", validate(createGoalSchema), async (req, res) => {
   const { title, progress, color, due } = req.body;
   try {
     const result = await pool.query(
-      'INSERT INTO goals (title, progress, color, due_date) VALUES ($1, $2, $3, $4) RETURNING *',
-      [title, progress || 0, color || 'bg-[#7b68ee]', due || 'Belum diset']
+      "INSERT INTO goals (title, progress, color, due_date) VALUES ($1, $2, $3, $4) RETURNING *",
+      [title, progress || 0, color || "bg-[#7b68ee]", due || "Belum diset"],
     );
     res.status(201).json(result.rows[0]);
   } catch (error) {

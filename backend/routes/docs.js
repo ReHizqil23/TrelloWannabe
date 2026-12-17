@@ -1,5 +1,7 @@
 import express from "express";
 import pool from "../db.js";
+import { validate } from "../middleware/validate.js";
+import { createDocSchema, updateDocSchema } from "../schemas/index.js";
 
 const router = express.Router();
 
@@ -40,7 +42,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // POST dokumen baru
-router.post("/", async (req, res) => {
+router.post("/", validate(createDocSchema), async (req, res) => {
   const { title, folder_id } = req.body;
   if (!title || !title.trim()) {
     return res.status(400).json({ message: "Judul wajib diisi" });
@@ -65,7 +67,7 @@ router.post("/", async (req, res) => {
 });
 
 // PUT simpan isi dokumen
-router.put("/:id", async (req, res) => {
+router.put("/:id", validate(updateDocSchema), async (req, res) => {
   const { content, title, folder_id } = req.body;
   try {
     const result = await pool.query(

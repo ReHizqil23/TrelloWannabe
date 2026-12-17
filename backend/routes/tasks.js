@@ -1,5 +1,7 @@
 import express from "express";
 import pool from "../db.js";
+import { validate } from "../middleware/validate.js";
+import { createTaskSchema, updateTaskSchema } from "../schemas/index.js";
 import {
   boardMemberFromParam,
   userHasBoardAccess,
@@ -62,7 +64,7 @@ router.get(
 );
 
 // POST task baru (hanya di kolom board yang user punya akses)
-router.post("/", async (req, res) => {
+router.post("/", validate(createTaskSchema), async (req, res) => {
   const { column_id, title, priority, goal_id, assignee_id, reviewer_id } =
     req.body;
   try {
@@ -148,7 +150,7 @@ router.delete("/:id", async (req, res) => {
 
 // PUT dynamic (partial update, termasuk assignee/reviewer)
 
-router.put('/:id', async (req, res) => {
+router.put("/:id", validate(updateTaskSchema), async (req, res) => {
   const { id } = req.params;
   const {
     title,
@@ -172,7 +174,9 @@ router.put('/:id', async (req, res) => {
     if (column_id !== undefined && column_id !== null) {
       const columnBoardId = await getBoardIdFromColumn(column_id);
       if (!columnBoardId) {
-        return res.status(404).json({ message: "Column tujuan tidak ditemukan" });
+        return res
+          .status(404)
+          .json({ message: "Column tujuan tidak ditemukan" });
       }
       if (columnBoardId !== boardId) {
         return res
@@ -239,7 +243,7 @@ router.put('/:id', async (req, res) => {
 
     const updateResult = await pool.query(
       `UPDATE tasks SET ${updates.join(", ")} WHERE id = $${i} RETURNING id`,
-      values
+      values,
     );
 
     if (updateResult.rowCount === 0) {
@@ -255,7 +259,7 @@ router.put('/:id', async (req, res) => {
        LEFT JOIN users a ON tasks.assignee_id = a.id
        LEFT JOIN users r ON tasks.reviewer_id = r.id
        WHERE tasks.id = $1`,
-      [id]
+      [id],
     );
 
     res.status(200).json({

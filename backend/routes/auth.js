@@ -2,6 +2,9 @@ import express from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import pool from '../db.js';
+import { validate } from "../middleware/validate.js";
+import { loginSchema } from "../schemas/index.js";
+
 
 const router = express.Router();
 
@@ -15,7 +18,7 @@ router.post("/register", async (req, res) => {
 
 // login logic
 
-router.post('/login', async(req,res) => {
+router.post('/login', validate(loginSchema), async(req,res) => {
     const { email, password } = req.body;
 
     try {
