@@ -1,3 +1,4 @@
+import { useAuth } from "../hooks/useAuth";
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
@@ -57,11 +58,33 @@ export default function BoardPage() {
     `/api/boards/${boardId}/members`,
   );
 
+  const { user } = useAuth();
+
+  const {
+    register: registerComment,
+    handleSubmit: handleCommentSubmit,
+    reset: resetComment,
+    formState: { errors: commentErrors, isSubmitting: commentSubmitting },
+  } = useForm({
+    resolver: zodResolver(
+      z.object({
+        content: z.string().trim().min(1, "Komentar wajib diisi").max(2000),
+      }),
+    ),
+    defaultValues: { content: "" },
+  });
+
   const [selectedTask, setSelectedTask] = useState(null);
   const [toast, setToast] = useState(null);
   const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
   const [taskToDelete, setTaskToDelete] = useState(null);
 
+  //state komentar
+  const [comments, setComments] = useState([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentDeleting, setCommentDeleting] = useState(null);
+
+  
   // form quick add task
   const {
     register: registerQuick,
@@ -168,6 +191,7 @@ export default function BoardPage() {
       assignee_id: task.assignee_id ? String(task.assignee_id) : "none",
       reviewer_id: task.reviewer_id ? String(task.reviewer_id) : "none",
     });
+    loadComments(task.id);
   };
 
   const handleSaveTask = async (data) => {
@@ -217,9 +241,58 @@ export default function BoardPage() {
     }
   };
 
+
   if (isLoading) return <div className="p-10 font-bold">Memuat Board...</div>;
 
   const firstColumnId = columns[0]?.id;
+
+  //comment
+  const loadComments = async (taskId) => {
+    setCommentsLoading(true);
+    try {
+      const data = await apiFetch(`/api/comments/task/${taskId}`);
+      setComments(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal memuat komentar",
+        type: "error",
+      });
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const handleAddComment = async (data) => {
+    if (!selectedTask) return;
+    try {
+      const result = await apiFetch(`/api/comments/task/${selectedTask.id}`, {
+        method: "POST",
+        body: JSON.stringify({ content: data.content }),
+      });
+      setComments((prev) => [...prev, result.data]);
+      resetComment();
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal mengirim komentar",
+        type: "error",
+      });
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    setCommentDeleting(commentId);
+    try {
+      await apiFetch(`/api/comments/${commentId}`, { method: "DELETE" });
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal menghapus komentar",
+        type: "error",
+      });
+    } finally {
+      setCommentDeleting(null);
+    }
+  };
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-8 w-full relative">
@@ -399,6 +472,7 @@ export default function BoardPage() {
         open={!!selectedTask}
         onOpenChange={(open) => {
           if (!open) setSelectedTask(null);
+          setComments([]);
         }}
       >
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -525,6 +599,85 @@ export default function BoardPage() {
                   )}
                 />
               </div>
+            </div>
+
+            <div className="space-y-2 border-t pt-4">
+              <Label>Komentar</Label>
+
+              {commentsLoading ? (
+                <p className="text-xs text-blue-500 font-bold animate-pulse">
+                  Memuat komentar...
+                </p>
+              ) : comments.length === 0 ? (
+                <p className="text-xs text-gray-400 italic">
+                  Belum ada komentar.
+                </p>
+              ) : (
+                <ul className="space-y-3 max-h-56 overflow-y-auto pr-1">
+                  {comments.map((c) => {
+                    const canDelete =
+                      user?.id === c.user_id || user?.role === "Admin";
+                    return (
+                      <li key={c.id} className="flex items-start gap-2">
+                        <img
+                          src={
+                            c.user_avatar ||
+                            `https://i.pravatar.cc/150?u=${c.user_id}`
+                          }
+                          alt={c.user_name}
+                          className="w-7 h-7 rounded-full object-cover shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs">
+                              <span className="font-bold text-gray-800">
+                                {c.user_name}
+                              </span>{" "}
+                              <span className="text-gray-400">
+                                {new Date(c.created_at).toLocaleString("id-ID")}
+                              </span>
+                            </p>
+                            {canDelete && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteComment(c.id)}
+                                disabled={commentDeleting === c.id}
+                                className="text-[10px] text-red-400 hover:text-red-600"
+                              >
+                                {commentDeleting === c.id ? "..." : "Hapus"}
+                              </button>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-700 break-words">
+                            {c.content}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <div className="flex gap-2 pt-2">
+                <Input
+                  placeholder="Tulis komentar..."
+                  {...registerComment("content")}
+                  className="flex-1"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={commentSubmitting}
+                  onClick={handleCommentSubmit(handleAddComment)}
+                >
+                  {commentSubmitting ? "Mengirim..." : "Kirim"}
+                </Button>
+              </div>
+              {commentErrors.content && (
+                <p className="text-xs text-red-500 font-medium">
+                  {commentErrors.content.message}
+                </p>
+              )}
             </div>
 
             <DialogFooter>

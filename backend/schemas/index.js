@@ -71,3 +71,7 @@ export const createWhiteboardSchema = z.object({
   color: z.string().max(50).optional(),
   rotate: z.string().max(50).optional(),
 });
+
+export const createCommentSchema = z.object({
+  content: z.string().trim().min(1, "Komentar wajib diisi").max(2000),
+});
