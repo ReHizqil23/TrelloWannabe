@@ -123,15 +123,8 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-gray-500 mt-8">
-            Belum punya akun?{" "}
-            <Link
-              to="/register"
-              className="font-bold text-[#7b68ee] hover:underline"
-            >
-              Daftar sekarang
-            </Link>
-          </p>
+          <p className="text-center text-sm text-gray-500 mt-8">Akun dibuat oleh Admin. Hubungi Admin workspace.</p>
+          
         </div>
       </div>
     </div>
