@@ -187,21 +187,15 @@ ALTER USER qilapp WITH SUPERUSER;
 CREATE DATABASE trello_wannabe_db OWNER qilapp;
 ```
 
-Buat tabel-tabel berikut di database `trello_wannabe_db` (lewat DBeaver atau `psql -U qilapp -d trello_wannabe_db -f schema.sql` jika kamu menyertakan dump skema):
+Lalu buat seluruh tabel, index, dan seed folder awal dengan file schema yang sudah disediakan:
 
-- `users`: id, name, email unique, password, role, division, avatar, created_at
-- `boards`: id, name, owner_id ke users
-- `board_members`: board_id dan user_id sebagai primary key
-- `columns`: id, board_id ke boards, name, position
-- `tasks`: id, column_id ke columns, title, description, priority, due_date, goal_id ke goals, assignee_id ke users, reviewer_id ke users, created_at
-- `goals`: id, title, due_date, color, created_at
-- `docs`: id, title, content, folder_id ke folders, updated_at
-- `folders`: id, name, type (`space` atau `folder`), created_by ke users, created_at, unique (name, type)
-- `whiteboards`: id, text, color, rotate, created_at
-- `comments`: id, task_id ke tasks, user_id ke users, content, created_at
-- `attachments`: id, task_id ke tasks, file_name, file_url, uploaded_by ke users, uploaded_at
+```bash
+psql -U qilapp -d trello_wannabe_db -f backend/db/schema.sql
+```
 
-Catatan: kolom `tasks.assignee_id`, `tasks.reviewer_id`, dan `attachments.uploaded_by` ditambahkan lewat migrasi `ALTER TABLE`. Jika kamu punya dump SQL dari DBeaver, cukup restore dump tersebut ke database baru.
+File `backend/db/schema.sql` berisi definisi tabel `users`, `boards`, `board_members`, `columns`, `goals`, `tasks`, `task_assignees`, `folders`, `docs`, `whiteboards`, `comments`, dan `attachments`, beserta foreign key, index dasar, dan seed folder awal (`Development`, `Marketing`, `Releases`, `Sprints`).
+
+Catatan: file ini ditujukan untuk database baru. Jika kamu sudah memiliki database berisi data, gunakan dump SQL (`pg_dump`) lalu restore, jangan menjalankan schema.sql di atas database lama.
 
 ### 3. Konfigurasi backend `.env`
 
