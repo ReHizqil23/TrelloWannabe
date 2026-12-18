@@ -1,5 +1,5 @@
 import { useAuth } from "../hooks/useAuth";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -84,6 +84,12 @@ export default function BoardPage() {
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentDeleting, setCommentDeleting] = useState(null);
 
+  //state attach files
+    const [attachments, setAttachments] = useState([]);
+    const [attachmentsLoading, setAttachmentsLoading] = useState(false);
+    const [uploading, setUploading] = useState(false);
+    const [deletingAttachmentId, setDeletingAttachmentId] = useState(null);
+    const fileInputRef = useRef(null);
   
   // form quick add task
   const {
@@ -192,6 +198,7 @@ export default function BoardPage() {
       reviewer_id: task.reviewer_id ? String(task.reviewer_id) : "none",
     });
     loadComments(task.id);
+    loadAttachments(task.id);
   };
 
   const handleSaveTask = async (data) => {
@@ -293,6 +300,70 @@ export default function BoardPage() {
       setCommentDeleting(null);
     }
   };
+
+  //load attachments
+    const loadAttachments = async (taskId) => {
+      setAttachmentsLoading(true);
+      try {
+        const data = await apiFetch(`/api/attachments/task/${taskId}`);
+        setAttachments(Array.isArray(data) ? data : []);
+      } catch (err) {
+        setToast({
+          message: err.message || "Gagal memuat lampiran",
+          type: "error",
+        });
+      } finally {
+        setAttachmentsLoading(false);
+      }
+    };
+
+    const handleUploadAttachment = async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !selectedTask) return;
+
+      if (file.size > 20 * 1024 * 1024) {
+        setToast({ message: "Ukuran file maksimal 20MB", type: "error" });
+        e.target.value = "";
+        return;
+      }
+
+      setUploading(true);
+      try {
+        const fd = new FormData();
+        fd.append("file", file);
+        const result = await apiFetch(
+          `/api/attachments/task/${selectedTask.id}`,
+          {
+            method: "POST",
+            body: fd,
+          },
+        );
+        setAttachments((prev) => [...prev, result.data]);
+      } catch (err) {
+        setToast({
+          message: err.message || "Gagal upload lampiran",
+          type: "error",
+        });
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      }
+    };
+
+    const handleDeleteAttachment = async (id) => {
+      setDeletingAttachmentId(id);
+      try {
+        await apiFetch(`/api/attachments/${id}`, { method: "DELETE" });
+        setAttachments((prev) => prev.filter((a) => a.id !== id));
+      } catch (err) {
+        setToast({
+          message: err.message || "Gagal menghapus lampiran",
+          type: "error",
+        });
+      } finally {
+        setDeletingAttachmentId(null);
+      }
+    };
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-8 w-full relative">
@@ -471,8 +542,11 @@ export default function BoardPage() {
       <Dialog
         open={!!selectedTask}
         onOpenChange={(open) => {
-          if (!open) setSelectedTask(null);
-          setComments([]);
+          if (!open) {
+            setSelectedTask(null);
+            setComments([]);
+            setAttachments([]);
+          }
         }}
       >
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
@@ -678,6 +752,70 @@ export default function BoardPage() {
                   {commentErrors.content.message}
                 </p>
               )}
+            </div>
+
+            <div className="space-y-2 border-t pt-4">
+              <Label>Lampiran</Label>
+
+              {attachmentsLoading ? (
+                <p className="text-xs text-blue-500 font-bold animate-pulse">
+                  Memuat lampiran...
+                </p>
+              ) : attachments.length === 0 ? (
+                <p className="text-xs text-gray-400 italic">
+                  Belum ada lampiran.
+                </p>
+              ) : (
+                <ul className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                  {attachments.map((a) => {
+                    const canDelete =
+                      user?.id === a.uploader_id || user?.role === "Admin";
+                    return (
+                      <li
+                        key={a.id}
+                        className="flex items-center justify-between gap-2 text-sm"
+                      >
+                        <a
+                          href={`http://localhost:5000${a.file_url}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[#7b68ee] hover:underline truncate"
+                        >
+                          📎 {a.file_name}
+                        </a>
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAttachment(a.id)}
+                            disabled={deletingAttachmentId === a.id}
+                            className="text-[10px] text-red-400 hover:text-red-600 shrink-0"
+                          >
+                            {deletingAttachmentId === a.id ? "..." : "Hapus"}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <div className="flex items-center gap-2 pt-2">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  onChange={handleUploadAttachment}
+                  disabled={uploading}
+                  className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-bold file:bg-[#7b68ee] file:text-white hover:file:bg-[#6a58d8]"
+                />
+                {uploading && (
+                  <span className="text-xs text-blue-500 font-bold animate-pulse">
+                    Mengunggah...
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] text-gray-400">
+                Maks 20MB. PDF, JPG, PNG, WEBP, ZIP, DOCX, XLSX.
+              </p>
             </div>
 
             <DialogFooter>
