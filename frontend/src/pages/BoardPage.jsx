@@ -44,6 +44,7 @@ const taskSchema = z.object({
 
 export default function BoardPage() {
   const { boardId } = useParams();
+  const { user } = useAuth();
 
   const {
     columns,
@@ -54,11 +55,15 @@ export default function BoardPage() {
     setTasks,
   } = useBoard(boardId);
 
-  const { data: boardMembers = [] } = useFetch(
+  const { data: boardMembers = [], refetch: refetchBoardMembers } = useFetch(
     `/api/boards/${boardId}/members`,
   );
 
-  const { user } = useAuth();
+  const { data: allUsers = [] } = useFetch("/api/team");
+
+  // state kelola member board
+  const [openMembers, setOpenMembers] = useState(false);
+  const [memberBusyId, setMemberBusyId] = useState(null);
 
   const {
     register: registerComment,
@@ -79,19 +84,19 @@ export default function BoardPage() {
   const [addingTaskColumnId, setAddingTaskColumnId] = useState(null);
   const [taskToDelete, setTaskToDelete] = useState(null);
 
-  //state komentar
+  // state komentar
   const [comments, setComments] = useState([]);
   const [commentsLoading, setCommentsLoading] = useState(false);
   const [commentDeleting, setCommentDeleting] = useState(null);
 
-  //state attach files
-    const [attachments, setAttachments] = useState([]);
-    const [attachmentsLoading, setAttachmentsLoading] = useState(false);
-    const [uploading, setUploading] = useState(false);
-    const [deletingAttachmentId, setDeletingAttachmentId] = useState(null);
-    const fileInputRef = useRef(null);
-  
-  // form quick add task
+  // state attachments
+  const [attachments, setAttachments] = useState([]);
+  const [attachmentsLoading, setAttachmentsLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [deletingAttachmentId, setDeletingAttachmentId] = useState(null);
+  const fileInputRef = useRef(null);
+
+  // form quick add
   const {
     register: registerQuick,
     handleSubmit: handleQuickSubmit,
@@ -102,7 +107,7 @@ export default function BoardPage() {
     defaultValues: { title: "" },
   });
 
-  // form modal detail task
+  // form detail task
   const {
     register,
     handleSubmit,
@@ -248,12 +253,50 @@ export default function BoardPage() {
     }
   };
 
+  // kelola member board
+  const handleAddMemberToBoard = async (userId) => {
+    setMemberBusyId(userId);
+    try {
+      await apiFetch(`/api/boards/${boardId}/members`, {
+        method: "POST",
+        body: JSON.stringify({ user_id: userId }),
+      });
+      refetchBoardMembers();
+      setToast({ message: "Member ditambahkan ke board", type: "success" });
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal menambah member",
+        type: "error",
+      });
+    } finally {
+      setMemberBusyId(null);
+    }
+  };
+
+  const handleRemoveMemberFromBoard = async (userId) => {
+    setMemberBusyId(userId);
+    try {
+      await apiFetch(`/api/boards/${boardId}/members/${userId}`, {
+        method: "DELETE",
+      });
+      refetchBoardMembers();
+      setToast({ message: "Member dihapus dari board", type: "success" });
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal menghapus member",
+        type: "error",
+      });
+    } finally {
+      setMemberBusyId(null);
+    }
+  };
 
   if (isLoading) return <div className="p-10 font-bold">Memuat Board...</div>;
 
   const firstColumnId = columns[0]?.id;
 
-  //comment
+
+
   const loadComments = async (taskId) => {
     setCommentsLoading(true);
     try {
@@ -301,69 +344,105 @@ export default function BoardPage() {
     }
   };
 
-  //load attachments
-    const loadAttachments = async (taskId) => {
-      setAttachmentsLoading(true);
-      try {
-        const data = await apiFetch(`/api/attachments/task/${taskId}`);
-        setAttachments(Array.isArray(data) ? data : []);
-      } catch (err) {
-        setToast({
-          message: err.message || "Gagal memuat lampiran",
-          type: "error",
-        });
-      } finally {
-        setAttachmentsLoading(false);
-      }
-    };
+  const loadAttachments = async (taskId) => {
+    setAttachmentsLoading(true);
+    try {
+      const data = await apiFetch(`/api/attachments/task/${taskId}`);
+      setAttachments(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal memuat lampiran",
+        type: "error",
+      });
+    } finally {
+      setAttachmentsLoading(false);
+    }
+  };
 
-    const handleUploadAttachment = async (e) => {
-      const file = e.target.files?.[0];
-      if (!file || !selectedTask) return;
+  const handleUploadAttachment = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !selectedTask) return;
 
-      if (file.size > 20 * 1024 * 1024) {
-        setToast({ message: "Ukuran file maksimal 20MB", type: "error" });
-        e.target.value = "";
-        return;
-      }
+    if (file.size > 20 * 1024 * 1024) {
+      setToast({ message: "Ukuran file maksimal 20MB", type: "error" });
+      e.target.value = "";
+      return;
+    }
 
-      setUploading(true);
-      try {
-        const fd = new FormData();
-        fd.append("file", file);
-        const result = await apiFetch(
-          `/api/attachments/task/${selectedTask.id}`,
-          {
-            method: "POST",
-            body: fd,
-          },
-        );
-        setAttachments((prev) => [...prev, result.data]);
-      } catch (err) {
-        setToast({
-          message: err.message || "Gagal upload lampiran",
-          type: "error",
-        });
-      } finally {
-        setUploading(false);
-        if (fileInputRef.current) fileInputRef.current.value = "";
-      }
-    };
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const result = await apiFetch(
+        `/api/attachments/task/${selectedTask.id}`,
+        {
+          method: "POST",
+          body: fd,
+        },
+      );
+      setAttachments((prev) => [...prev, result.data]);
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal upload lampiran",
+        type: "error",
+      });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
 
-    const handleDeleteAttachment = async (id) => {
-      setDeletingAttachmentId(id);
-      try {
-        await apiFetch(`/api/attachments/${id}`, { method: "DELETE" });
-        setAttachments((prev) => prev.filter((a) => a.id !== id));
-      } catch (err) {
-        setToast({
-          message: err.message || "Gagal menghapus lampiran",
-          type: "error",
-        });
-      } finally {
-        setDeletingAttachmentId(null);
-      }
-    };
+  const handleDeleteAttachment = async (id) => {
+    setDeletingAttachmentId(id);
+    try {
+      await apiFetch(`/api/attachments/${id}`, { method: "DELETE" });
+      setAttachments((prev) => prev.filter((a) => a.id !== id));
+    } catch (err) {
+      setToast({
+        message: err.message || "Gagal menghapus lampiran",
+        type: "error",
+      });
+    } finally {
+      setDeletingAttachmentId(null);
+    }
+  };
+
+
+  const canMoveTo = (task, targetCol) => {
+    const isAdmin = user?.role === "Admin";
+    const isAssignee = task.assignee_id === user?.id;
+    const isReviewer = task.reviewer_id === user?.id;
+
+    const fromName = columns
+      .find((c) => c.id === task.column_id)
+      ?.name?.toLowerCase();
+    const toName = targetCol.name.toLowerCase();
+
+    if (fromName === toName) return true;
+    if (isAdmin) return true;
+    if (
+      fromName === "issues" &&
+      toName === "review" &&
+      (isAssignee || task.assignee_id == null)
+    )
+      return true;
+    if (
+      fromName === "review" &&
+      (toName === "issues" || toName === "ready") &&
+      isReviewer
+    )
+      return true;
+    if (
+      fromName === "ready" &&
+      (toName === "issues" || toName === "review") &&
+      (isReviewer || isAssignee)
+    )
+      return true;
+
+    return false;
+  };
+
+  
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-8 w-full relative">
@@ -377,6 +456,16 @@ export default function BoardPage() {
           </Link>
           <h1 className="text-2xl font-bold text-gray-800">Kanban Board</h1>
         </div>
+
+        {user?.role === "Admin" && (
+          <Button
+            variant="outline"
+            onClick={() => setOpenMembers(true)}
+            className="self-start sm:self-auto"
+          >
+            Kelola Member
+          </Button>
+        )}
       </header>
 
       <div className="flex flex-col xl:flex-row gap-4 xl:gap-6 xl:overflow-x-auto items-stretch xl:items-start pb-4 flex-1">
@@ -469,7 +558,11 @@ export default function BoardPage() {
                       title="Pindah kolom"
                     >
                       {columns.map((c) => (
-                        <option key={c.id} value={c.id}>
+                        <option
+                          key={c.id}
+                          value={c.id}
+                          disabled={!canMoveTo(task, c)}
+                        >
                           {c.name}
                         </option>
                       ))}
@@ -831,6 +924,73 @@ export default function BoardPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={openMembers} onOpenChange={setOpenMembers}>
+        <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Kelola Member Board</DialogTitle>
+            <DialogDescription>
+              Pilih anggota yang bisa mengakses board ini. Mereka akan muncul di
+              pilihan Assignee dan Reviewer.
+            </DialogDescription>
+          </DialogHeader>
+
+          <ul className="space-y-2 py-2">
+            {allUsers.map((u) => {
+              const isMember = boardMembers.some((m) => m.id === u.id);
+              const busy = memberBusyId === u.id;
+
+              return (
+                <li
+                  key={u.id}
+                  className="flex items-center justify-between gap-3 border rounded-lg p-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <img
+                      src={u.avatar || `https://i.pravatar.cc/150?u=${u.id}`}
+                      alt={u.name}
+                      className="w-8 h-8 rounded-full object-cover shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-800 truncate">
+                        {u.name}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        {u.email}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isMember ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => handleRemoveMemberFromBoard(u.id)}
+                    >
+                      {busy ? "..." : "Hapus"}
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => handleAddMemberToBoard(u.id)}
+                    >
+                      {busy ? "..." : "Tambah"}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+
+            {allUsers.length === 0 && (
+              <li className="text-center text-sm text-gray-500 py-4">
+                Belum ada user.
+              </li>
+            )}
+          </ul>
         </DialogContent>
       </Dialog>
 

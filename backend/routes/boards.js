@@ -53,7 +53,7 @@ router.get("/:id/members", async (req, res) => {
 });
 
 // Tambah member (hanya owner / Admin)
-router.post("/:id/members", validate(createBoardSchema), async (req, res) => {
+router.post("/:id/members", validate(addBoardMemberSchema), async (req, res) => {
   const boardId = req.params.id;
   const { user_id } = req.body;
 
