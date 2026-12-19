@@ -235,6 +235,36 @@ router.put("/:id", validate(updateTaskSchema), async (req, res) => {
       }
     }
 
+    const currentTask = (
+      await pool.query(
+        "SELECT column_id, assignee_id, reviewer_id FROM tasks WHERE id = $1",
+        [id],
+      )
+    ).rows[0];
+
+    const isAdmin = req.user.role === "Admin";
+
+    if (
+      assignee_id !== undefined &&
+      assignee_id !== currentTask.assignee_id &&
+      !isAdmin
+    ) {
+      return res
+        .status(403)
+        .json({ message: "Hanya Admin yang bisa mengubah assignee" });
+    }
+
+    if (reviewer_id !== undefined && reviewer_id !== currentTask.reviewer_id) {
+      const isAssignee = currentTask.assignee_id === req.user.id;
+      if (!isAdmin && !isAssignee) {
+        return res
+          .status(403)
+          .json({
+            message: "Hanya Admin atau assignee yang bisa mengubah reviewer",
+          });
+      }
+    }
+
     const updates = [];
     const values = [];
     let i = 1;

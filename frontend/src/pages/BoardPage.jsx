@@ -442,7 +442,10 @@ export default function BoardPage() {
     return false;
   };
 
-  
+  const isAdmin = user?.role === "Admin";
+  const isAssignee = selectedTask?.assignee_id === user?.id;
+  const canEditAssignee = isAdmin;
+  const canEditReviewer = isAdmin || isAssignee;
 
   return (
     <div className="h-full flex flex-col p-4 sm:p-8 w-full relative">
@@ -727,7 +730,11 @@ export default function BoardPage() {
                   control={control}
                   name="assignee_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={!canEditAssignee}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue>{assigneeLabel}</SelectValue>
                       </SelectTrigger>
@@ -750,7 +757,11 @@ export default function BoardPage() {
                   control={control}
                   name="reviewer_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      disabled={!canEditReviewer}
+                    >
                       <SelectTrigger className="w-full">
                         <SelectValue>{reviewerLabel}</SelectValue>
                       </SelectTrigger>
