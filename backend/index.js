@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import "./db.js";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { rateLimit } from "express-rate-limit";
 
 dotenv.config();
 
@@ -19,7 +20,8 @@ import whiteboardsRouter from "./routes/whiteboards.js";
 import foldersRouter from './routes/folders.js';
 import commentsRouter from "./routes/comments.js";
 import attachmentsRouter from "./routes/attachments.js";
-import rateLimit from "express-rate-limit";
+
+import chatRouter from "./routes/chat.js";
 
 const app = express();
 const PORT = 5000;
@@ -67,6 +69,7 @@ app.use('/api/folders', verifyToken, foldersRouter);
 app.use("/api/comments", verifyToken, commentsRouter);
 app.use("/uploads", express.static(path.join(__dirname, "public/uploads")));
 app.use("/api/attachments", verifyToken, attachmentsRouter);
+app.use("/api/chat", verifyToken, chatRouter);
 
 
 
